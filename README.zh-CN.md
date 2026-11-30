@@ -133,6 +133,10 @@ build/DeadLine.app/Contents/MacOS/DeadLine --self-test
 
 </details>
 
+## 致谢
+
+会议截稿日期同步基于开源项目 [CCFDDL（`ccfddl/ccf-deadlines`）](https://github.com/ccfddl/ccf-deadlines)（[ccfddl.com](https://ccfddl.com/)）的公开数据。感谢项目维护者与社区贡献者持续整理和维护学术会议日程。
+
 ## 许可证
 
 [MIT](LICENSE) © 2026 HaiGuang Wang。欢迎使用、修改和贡献。
