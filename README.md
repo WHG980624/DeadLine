@@ -133,6 +133,10 @@ User data is stored locally at `~/Library/Application Support/ShixuReminders/sta
 
 </details>
 
+## Acknowledgments
+
+Conference deadline synchronization is powered by the open-source [CCFDDL (`ccfddl/ccf-deadlines`)](https://github.com/ccfddl/ccf-deadlines) project ([ccfddl.com](https://ccfddl.com/)). Thanks to its maintainers and contributors for keeping academic conference schedules accurate and openly accessible.
+
 ## License
 
 [MIT](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
