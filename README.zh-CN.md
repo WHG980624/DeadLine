@@ -13,7 +13,8 @@
   <a href="#会议截稿追踪">会议截稿</a> ·
   <a href="#订阅与续费管理">订阅续费</a> ·
   <a href="#亮屏智能提醒">智能提醒</a> ·
-  <a href="#为日常使用打磨的细节">设计细节</a>
+  <a href="#为日常使用打磨的细节">设计细节</a> ·
+  <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -107,13 +108,11 @@ open "build/DeadLine.app"
 启动后点击菜单栏沙漏图标，按提示允许 macOS 通知（也可随时在设置中检查通知权限）。如需长期使用，可将 `build/DeadLine.app` 拖入「应用程序」，并按需添加到**系统设置 → 通用 → 登录项**。
 
 <details>
-<summary><strong>源码结构、命令行工具与开发</strong></summary>
-
-### 目录与模块职责
+<summary><strong>源码结构与开发</strong></summary>
 
 | 路径 | 职责 |
 | --- | --- |
-| [`Sources/App.swift`](Sources/App.swift) | 应用入口、`NSStatusItem` 弹窗生命周期、休眠/解锁监听与命令行调试入口 |
+| [`Sources/App.swift`](Sources/App.swift) | 应用入口、`NSStatusItem` 弹窗生命周期与休眠/解锁监听 |
 | [`Sources/Dashboard.swift`](Sources/Dashboard.swift) | 菜单栏面板界面、会议/订阅卡片、设置页与自适应配色系统 |
 | [`Sources/Views.swift`](Sources/Views.swift) | 会议与订阅编辑表单、独立管理窗口与 JSON 导出面板 |
 | [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | 会议数据模型、阶段解析、时间线分组、时区换算与 CCFDDL 合并逻辑 |
@@ -124,27 +123,16 @@ open "build/DeadLine.app"
 | [`Resources/conferences.json`](Resources/conferences.json) | 首次启动加载的内置 CCF-A 初始会议目录 |
 | [`build.sh`](build.sh) | 零依赖 `swiftc` 编译打包、临时签名与自检脚本 |
 
-### 命令行工具与自检
+构建完成后，可随时单独运行内置自检用例：
 
 ```sh
-# 运行内置自检用例
 build/DeadLine.app/Contents/MacOS/DeadLine --self-test
-
-# 以 JSON 查看通知权限与待发状态
-build/DeadLine.app/Contents/MacOS/DeadLine --status
-
-# 发送、检查或清理本地测试通知
-build/DeadLine.app/Contents/MacOS/DeadLine --test-notification
-build/DeadLine.app/Contents/MacOS/DeadLine --test-status
-build/DeadLine.app/Contents/MacOS/DeadLine --test-clear
-
-# 启动时直接打开独立窗口或菜单栏弹窗
-build/DeadLine.app/Contents/MacOS/DeadLine --show
-build/DeadLine.app/Contents/MacOS/DeadLine --show-popover
 ```
 
-### 数据目录与旧版兼容
-
-数据文件位于 `~/Library/Application Support/ShixuReminders/state.json`，沿用旧版「时序」目录路径以实现无感继承；如本机仍在运行旧版，请先退出后再启动 `DeadLine.app`，避免双进程同时写入。
+用户数据保存在本机 `~/Library/Application Support/ShixuReminders/state.json`。
 
 </details>
+
+## 许可证
+
+[MIT](LICENSE) © 2026 HaiGuang Wang。欢迎使用、修改和贡献。
