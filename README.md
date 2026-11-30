@@ -13,7 +13,8 @@
   <a href="#conference-deadlines">Conferences</a> ·
   <a href="#subscription-renewals">Subscriptions</a> ·
   <a href="#smart-reminders">Reminders</a> ·
-  <a href="#built-for-everyday-macos-use">Details</a>
+  <a href="#built-for-everyday-macos-use">Details</a> ·
+  <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -107,13 +108,11 @@ open "build/DeadLine.app"
 After launching, click the hourglass in the menu bar and allow macOS notifications when prompted (you can also jump straight to notification settings from the gear menu). To keep DeadLine around permanently, drag `build/DeadLine.app` into `/Applications` and optionally add it under **System Settings → General → Login Items**.
 
 <details>
-<summary><strong>Architecture, CLI diagnostics &amp; development</strong></summary>
-
-### Project layout
+<summary><strong>Project layout &amp; development</strong></summary>
 
 | Path | Responsibility |
 | --- | --- |
-| [`Sources/App.swift`](Sources/App.swift) | App entry point, `NSStatusItem` popover lifecycle, wake/unlock observers, CLI actions |
+| [`Sources/App.swift`](Sources/App.swift) | App entry point, `NSStatusItem` popover lifecycle, and wake/unlock observers |
 | [`Sources/Dashboard.swift`](Sources/Dashboard.swift) | Menu bar popover UI, conference and subscription cards, Settings screen, adaptive palette |
 | [`Sources/Views.swift`](Sources/Views.swift) | Conference and subscription editors, standalone management window, JSON export panel |
 | [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | Conference schema, stage resolution, timeline grouping, timezone parsing, CCFDDL merge |
@@ -124,27 +123,16 @@ After launching, click the hourglass in the menu bar and allow macOS notificatio
 | [`Resources/conferences.json`](Resources/conferences.json) | Starter CCF-A conference catalog loaded on first launch |
 | [`build.sh`](build.sh) | Zero-dependency `swiftc` build, `.app` packaging, ad-hoc signing, and self-test runner |
 
-### CLI flags & verification
+Run the built-in self-test suite anytime after building:
 
 ```sh
-# Run the built-in self-test suite
 build/DeadLine.app/Contents/MacOS/DeadLine --self-test
-
-# Inspect macOS notification authorization status as JSON
-build/DeadLine.app/Contents/MacOS/DeadLine --status
-
-# Schedule, inspect, or clear a local test notification
-build/DeadLine.app/Contents/MacOS/DeadLine --test-notification
-build/DeadLine.app/Contents/MacOS/DeadLine --test-status
-build/DeadLine.app/Contents/MacOS/DeadLine --test-clear
-
-# Launch directly into the standalone window or open the popover
-build/DeadLine.app/Contents/MacOS/DeadLine --show
-build/DeadLine.app/Contents/MacOS/DeadLine --show-popover
 ```
 
-### Data directory & compatibility
-
-State is saved to `~/Library/Application Support/ShixuReminders/state.json`. The directory name is preserved for seamless continuity with earlier *Shixu* builds — quit any older version before launching `DeadLine.app` so only one process writes to the file.
+User data is stored locally at `~/Library/Application Support/ShixuReminders/state.json`.
 
 </details>
+
+## License
+
+[MIT](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
