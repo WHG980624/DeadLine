@@ -1,0 +1,14 @@
+.DS_Store
+/build/
+*.app/
+*.dmg
+*.zip
+.env
+.env.*
+*.pem
+*.p12
+state.json
+menu-bar-status.json
+ShixuReminders/
+*资料.json
+*.ics

@@ -1,0 +1,221 @@
+import Foundation
+
+enum SelfTests {
+  static func run() throws {
+    func date(_ raw:String)->Date {Shixu.parseDate(raw)!}
+    func check(_ condition:Bool,_ message:String) throws {if !condition {throw AppError.invalid(message)};print("PASS \(message)")}
+    var s=Subscription();s.name="Cycle test";s.timeZone="Asia/Shanghai";s.nextRenewal=date("2027-01-31T00:00:00+08:00")
+    let feb=try s.recordingRenewal(true),mar=try feb.recordingRenewal(true)
+    try check(Shixu.dateText(feb.nextRenewal,"yyyy-MM-dd")=="2027-02-28" && Shixu.dateText(mar.nextRenewal,"yyyy-MM-dd")=="2027-03-31","月末续费保留 31 日锚点")
+    s.cycle = .yearly;s.nextRenewal=date("2028-02-29T00:00:00+08:00")
+    let nextYear=try s.advanced();try check(Shixu.dateText(nextYear.nextRenewal,"yyyy-MM-dd")=="2029-02-28","闰年续费")
+    s.cycle = .monthly;s.nextRenewal=date("2026-12-11T00:08:00+08:00")
+    let reminder=try s.reminderDate();try check(reminder==date("2026-12-10T09:00:00+08:00"),"订阅前一天 09:00 北京时间")
+    try check(!s.needsRenewalDecision(at:date("2026-12-10T23:59:00+08:00")) && s.needsRenewalDecision(at:date("2026-12-11T00:00:00+08:00")),"续费选项在到期当天出现")
+    let expired=try s.recordingRenewal(false);try check(expired.status=="expired" && expired.nextRenewal==s.nextRenewal && expired.id==s.id,"未续费保留记录与到期日")
+    s.cycle = .quarterly
+    let quarterly=try s.advanced();try check(Shixu.dateText(quarterly.nextRenewal,"yyyy-MM-dd")=="2027-03-11","季度续费")
+    s.cycle = .custom;s.customDays=17
+    let custom=try s.advanced();try check(Shixu.dateText(custom.nextRenewal,"yyyy-MM-dd")=="2026-12-28","自定义周期")
+    let c=Shixu.Conference(id:"test",name:"TEST",year:2027,field:"vision",meeting:"",source:"https://example.com",note:"",milestones:[.init(id:"test-paper",title:"全文",due:"2026-12-11T23:59:00-12:00",original:"AoE")])
+    var d=ReminderData(catalog:.init(version:1,verifiedOn:"2026-11-23",rankingSource:"",conferences:[c]),subscriptions:[s])
+    let now=date("2026-12-10T00:00:00+08:00")
+    let events=ReminderPlanner.ready(d,now:now,awake:true)
+    try check(events.count==2 && events.contains { $0.title.contains("还有 3 天截稿") },"全文和订阅分别检查最相关的提醒")
+    try check(events.first(where: { $0.section == 0 })?.deadline==date("2026-12-12T19:59:00+08:00"),"AoE 截止时区不偏移")
+    d.muted=["test"];try check(ReminderPlanner.ready(d,now:now,awake:true).map(\.section)==[1],"会议静音不影响订阅")
+    d.subscriptions=[expired];try check(ReminderPlanner.ready(d,now:now,awake:true).isEmpty,"已过期订阅不再重复提醒")
+    d.subscriptions=[s];try check(ReminderPlanner.ready(d,now:date("2026-12-12T00:00:00+08:00"),awake:true).isEmpty,"未经续费确认不创建未来账期提醒")
+    let roundtrip=try JSONCodec.decoder.decode(ReminderData.self,from:JSONCodec.encoder.encode(d));try roundtrip.validate()
+    try check(roundtrip.subscriptions==d.subscriptions && roundtrip.muted==d.muted,"数据存储往返一致")
+    try testCCFDDL(check)
+    try testAwakeReminders(check)
+  }
+
+  private static func testCCFDDL(_ check: (Bool, String) throws -> Void) throws {
+    func date(_ text: String) -> Date { Shixu.parseDate(text)! }
+    func tracked(_ name: String, _ year: Int, _ milestones: [Shixu.Milestone] = []) -> Shixu.Conference {
+      .init(id: "\(name)-\(year)", name: name, year: year, field: "计算机视觉", meeting: "", source: "https://example.com/",
+            note: "保留本地备注", milestones: milestones)
+    }
+    let now = date("2026-12-01T00:00:00Z")
+    var icml = tracked("ICML", 2027, [
+      .init(id: "paper", title: "全文截稿", due: "2026-12-10T23:59:59-12:00", original: "AoE"),
+      .init(id: "extra", title: "补充材料", due: "2026-12-20T00:00:00Z", original: "UTC")
+    ])
+    icml.submissionStages = [
+      .init(id: "abstract", label: "摘要", note: "待公布"),
+      .init(id: "paper", label: "全文截稿", milestoneID: "paper", note: ""),
+      .init(id: "supplement", label: "补充材料", milestoneID: "extra", note: "")
+    ]
+    let acl = tracked("ACL", 2027)
+    let pending = tracked("ICCV", 2027)
+    let catalog = Shixu.Catalog(version: 1, verifiedOn: "2026-11-16", rankingSource: "",
+      conferences: [icml, tracked("IJCAI", 2027), tracked("ECCV", 2026), acl, pending])
+    let json = """
+      {"conferences":[
+        {"title":"icml","confs":[{"year":2027,"timezone":"AoE","timeline":[
+          {"abstract_deadline":"2026-12-11 23:59:59","deadline":"2026-12-13 23:59:59","decision_deadline":"2027-04-01 12:00:00"}]}]},
+        {"title":"IJCAI","confs":[{"year":2027,"timezone":"UTC+5:30","timeline":[{"deadline":"2027-01-10 23:00:00"}]}]},
+        {"title":"ECCV","confs":[{"year":2028,"timezone":"PT","link":"https://example.com/eccv2028","timeline":[{"deadline":"2028-07-01 14:00:00"}]}]},
+        {"title":"ICCV","confs":[{"year":2027,"timezone":"AoE","timeline":[{"deadline":"TBD"}]}]},
+        {"title":"ACL","confs":[{"year":2028,"timezone":"AoE","timeline":[{"deadline":"2027-01-01 00:00:00"}]},
+          {"year":2027,"timezone":"AoE","timeline":[{"deadline":"2027-01-01 00:00:00"}]}]},
+        {"title":"SIGIR","confs":[{"year":2027,"timezone":"AoE","timeline":[{"deadline":"2027-01-01 00:00:00"}]}]}
+      ]}
+      """
+    let feed = try JSONDecoder().decode(CCFDDL.Feed.self, from: Data(json.utf8))
+    let merged = try CCFDDL.merge(feed, into: catalog, now: now)
+    let updated = merged.conferences.first { $0.id == icml.id }!
+    try check(updated.milestones.first { $0.id == "paper" }?.date == date("2026-12-14T11:59:59Z"),
+              "使用 CCFDDL 的 AoE 延期并保留全文节点 ID")
+    let abstract = Shixu.stagesForConference(updated).first { $0.id == "abstract" }
+    try check(abstract?.note == "" && updated.milestones.first { $0.id == abstract?.milestoneID }?.date == date("2026-12-12T11:59:59Z"),
+              "补上 CCFDDL 已公布的摘要，清除待公布状态")
+    try check(updated.milestones.count == 3 && updated.milestones.contains(icml.milestones[1]) && updated.note == icml.note,
+              "保留本地补充材料与备注，不导入录用通知")
+    let included = merged.conferences.first { $0.name == "ECCV" && $0.year == 2028 }
+    try check(included?.milestones.first?.date == date("2028-07-01T21:00:00Z") &&
+              merged.conferences.first { $0.name == "IJCAI" }?.milestones.first?.date == date("2027-01-10T17:30:00Z"),
+              "同步 ECCV、IJCAI；PT 按夏令时转换，支持半小时偏移")
+    try check(merged.conferences.filter { $0.name == "ACL" } == [acl] &&
+              !merged.conferences.contains { $0.name == "SIGIR" } && merged.conferences.contains(pending),
+              "排除 ACL 和未关注会议，TBD 不抹掉现有记录")
+    try check(try CCFDDL.merge(feed, into: merged, now: now).conferences == merged.conferences,
+              "重复同步不会新增重复会议或节点")
+    let before = ReminderData(catalog: catalog, subscriptions: [])
+    let after = ReminderData(catalog: merged, subscriptions: [])
+    let oldEvent = ReminderPlanner.ready(before, now: now, awake: true).first { $0.id.hasPrefix("shixu-awake-deadline.paper.") }
+    let newEvent = ReminderPlanner.ready(after, now: now, awake: true).first { $0.id.hasPrefix("shixu-awake-deadline.paper.") }
+    try check(oldEvent?.deadline == date("2026-12-11T11:59:59Z") && newEvent?.deadline == date("2026-12-14T11:59:59Z") &&
+              oldEvent?.id != newEvent?.id, "来源延期后按新截稿时间计算提醒")
+    try check(ReminderPlanner.firstPublication(catalog, merged, now: now) == ["IJCAI-2027", "ccfddl-eccv-2028"] &&
+              ReminderPlanner.firstPublication(merged, merged, now: now).isEmpty,
+              "只标记待公布变有具体日期或新一届，不重复宣布延期或重复同步")
+
+    let last = updated.milestones.last(where: { $0.id == "extra" })!.date!
+    let expires = last.addingTimeInterval(30 * 86400)
+    func entry(at time: Date) -> Shixu.ConferenceTiming? {
+      Shixu.conferenceTimeline(merged, now: time).first { $0.id == icml.id }
+    }
+    try check(entry(at: last.addingTimeInterval(-1))?.group == .upcoming &&
+              entry(at: expires.addingTimeInterval(-1))?.group == .past && entry(at: expires) == nil &&
+              merged.conferences.contains(updated), "按最后投稿节点满 30 天隐藏，原记录仍保留")
+    try check(Shixu.conferenceTimeline(merged, now: expires).first { $0.id == pending.id }?.group == .pending,
+              "没有日期的会议继续待公布")
+    let oldState = try JSONCodec.encoder.encode(before)
+    let decoded = try JSONCodec.decoder.decode(ReminderData.self, from: oldState)
+    try check(decoded.ccfddlLastSync == nil && decoded.catalog.conferences == before.catalog.conferences,
+              "未同步的旧格式可直接读取")
+
+    var noteDraft = icml
+    noteDraft.note = "改备注，不改截稿"
+    let edited = try updated.applyingEdits(noteDraft, from: icml)
+    try check(edited.note == noteDraft.note && edited.milestones == updated.milestones &&
+              edited.submissionStages == updated.submissionStages, "改备注保留同步后的日期与新节点")
+    var dateDraft = icml
+    dateDraft.milestones[0].due = "2026-12-15T12:00:00Z"
+    try check((try? updated.applyingEdits(dateDraft, from: icml)) == nil,
+              "同步与手动修改截止阶段冲突时不覆盖较新的资料")
+
+    var eccv = tracked("ECCV", 2028, [
+      .init(id: "local-paper", title: "全文截稿", due: "2028-07-01T12:00:00Z", original: "UTC")
+    ])
+    eccv.submissionStages = [.init(id: "paper", label: "全文", note: "待公布")]
+    var edgeCatalog = catalog
+    edgeCatalog.conferences = [pending, eccv]
+    let edgeFeed = try JSONDecoder().decode(CCFDDL.Feed.self, from: Data("""
+      {"conferences":[
+        {"title":"ICCV","confs":[{"year":2027,"timezone":"AoE","timeline":[
+          {"abstract_deadline":"2027-03-01 23:59:59","deadline":"TBD"}]}]},
+        {"title":"ECCV","confs":[{"year":2028,"timezone":"UTC","timeline":[{"deadline":"2028-07-08 12:00:00"}]}]}
+      ]}
+      """.utf8))
+    let edge = try CCFDDL.merge(edgeFeed, into: edgeCatalog, now: now)
+    let abstractDate = date("2027-03-02T11:59:59Z")
+    func iccvGroup(at time: Date) -> Shixu.TimingGroup? {
+      Shixu.conferenceTimeline(edge, now: time).first { $0.id == pending.id }?.group
+    }
+    try check(iccvGroup(at: abstractDate.addingTimeInterval(-1)) == .upcoming &&
+              iccvGroup(at: abstractDate.addingTimeInterval(1)) == .pending &&
+              iccvGroup(at: abstractDate.addingTimeInterval(31 * 86400)) == .pending,
+              "仅摘要已截止、全文待公布时不隐藏")
+    for title in ["全文截稿", "Full paper", "Full-paper deadline"] {
+      eccv.milestones[0].title = title
+      edgeCatalog.conferences = [pending, eccv]
+      let synced = try CCFDDL.merge(edgeFeed, into: edgeCatalog, now: now)
+      let updatedECCV = synced.conferences.first { $0.id == eccv.id }!
+      let eccvData = ReminderData(catalog: synced, subscriptions: [])
+      let cutoffNotices = ReminderPlanner.ready(eccvData, now: date("2028-07-07T12:00:00Z"), awake: true)
+      try check(updatedECCV.milestones.map(\.id) == ["local-paper"] &&
+                updatedECCV.milestones.first?.title == title &&
+                updatedECCV.submissionStages?.first?.milestoneID == "local-paper" &&
+                cutoffNotices.count == 1 &&
+                cutoffNotices.first?.id.hasPrefix("shixu-awake-deadline.local-paper.1.") == true &&
+                cutoffNotices.first?.deadline == date("2028-07-08T12:00:00Z"),
+                "\(title) 关联到原有全文节点，只保留一组提醒")
+    }
+  }
+
+  private static func testAwakeReminders(_ check: (Bool, String) throws -> Void) throws {
+    func date(_ text: String) -> Date { Shixu.parseDate(text)! }
+    let due = date("2027-03-10T12:00:00Z")
+    let supplement = date("2027-03-13T12:00:00Z")
+    let day: TimeInterval = 86400
+    var iccv = Shixu.Conference(id: "iccv27", name: "ICCV", year: 2027, field: "视觉", meeting: "", source: "https://example.com/", note: "", milestones: [])
+    let original = Shixu.Catalog(version: 1, verifiedOn: "2026-11-24", rankingSource: "", conferences: [iccv])
+    iccv.milestones = [
+      .init(id: "test-paper", title: "全文截稿", due: "2027-03-10T12:00:00Z", original: "UTC"),
+      .init(id: "test-supplement", title: "补充材料", due: "2027-03-13T12:00:00Z", original: "UTC")
+    ]
+    var d = ReminderData(catalog: original, subscriptions: [])
+    d.reminderDays = [7, 3, 1]
+    d.muted = ["unrelated"]
+    d.adoptAwakeReminders()
+    try check(d.reminderDays == [30, 7, 1] && d.muted == ["unrelated"] && d.reminderLedger == ReminderLedger(),
+              "旧配置只迁移提前天数，不重发已知会议的公布提醒")
+    d.catalog.conferences = [iccv]
+    let published = due.addingTimeInterval(-45 * day)
+    d.reminderLedger?.pendingAnnouncements = ReminderPlanner.firstPublication(original, d.catalog, now: published)
+    func ready(_ at: Date, awake: Bool = true) -> [ReminderEvent] {
+      ReminderPlanner.ready(d, now: at, awake: awake)
+    }
+    try check(ready(published, awake: false).isEmpty, "休眠或锁屏时不发首次公布通知")
+    let notice = ready(published)
+    try check(notice.count == 1 && notice.first?.announcement == iccv.id && notice.first?.title == "ICCV 2027 投稿时间公布了",
+              "恢复使用时通知首次导入的截稿日期")
+    d.reminderLedger?.record(notice[0], now: published)
+    try check(ready(published).isEmpty && d.reminderLedger?.pendingAnnouncements.isEmpty == true,
+              "公布通知发过即去重，早于 30 天不发临近提醒")
+    let thirty = due.addingTimeInterval(-30 * day)
+    let seven = due.addingTimeInterval(-7 * day)
+    let one = due.addingTimeInterval(-day)
+    try check(ready(thirty).map(\.title) == ["ICCV 2027 还有 30 天截稿"] &&
+              ready(seven).map(\.title) == ["ICCV 2027 还有 7 天截稿"] &&
+              ready(one).map(\.title) == ["ICCV 2027 即将截稿！"], "全文的 30、7、1 天窗口各用相应文案")
+    let resumed = due.addingTimeInterval(-5 * day)
+    let caughtUp = ready(resumed)
+    try check(ready(thirty, awake: false).isEmpty && ready(seven, awake: false).isEmpty &&
+              caughtUp.map(\.title) == ["ICCV 2027 还有 5 天截稿"], "睡过 30/7 天阈值只补最近窗口，使用真实剩余天数")
+    d.reminderLedger?.record(caughtUp[0], now: resumed)
+    d = try JSONCodec.decoder.decode(ReminderData.self, from: JSONCodec.encoder.encode(d))
+    try check(ready(resumed.addingTimeInterval(600)).isEmpty && ready(one).count == 1,
+              "重启后同一窗口不重发，进入下一窗口仍会提醒")
+    try check(ready(due).isEmpty && ready(supplement.addingTimeInterval(-day)).map(\.title) == ["ICCV 2027 补充材料即将截稿！"],
+              "全文截止不补发，补充材料只提前 1 天")
+
+    var subscription = Subscription()
+    subscription.name = "Codex"
+    subscription.timeZone = "Asia/Shanghai"
+    subscription.nextRenewal = date("2027-03-19T20:00:00+08:00")
+    d.subscriptions = [subscription]
+    let evening = date("2027-03-18T21:30:00+08:00")
+    let morning = date("2027-03-18T08:00:00+08:00")
+    let renewalNotice = ready(evening)
+    try check(ready(morning).map(\.title) == ["Codex 要到期了！"] && ready(evening, awake: false).isEmpty &&
+              renewalNotice.map(\.title) == ["Codex 要到期了！"], "订阅到期前一天不绑定时刻，晚上唤醒仍提醒")
+    d.reminderLedger?.record(renewalNotice[0], now: evening)
+    try check(ready(evening.addingTimeInterval(3600)).isEmpty && ready(subscription.nextRenewal).isEmpty,
+              "订阅当前账期只提醒一次，不补发已到期的提醒")
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "verifiedOn": "2026-11-16",
+  "rankingSource": "https://cce.ncepu.edu.cn/docs/2026-08/75b5af5644e64b519884bf7383f1bde9.pdf",
+  "conferences": [
+    {
+      "id": "cvpr2027",
+      "name": "CVPR",
+      "year": 2027,
+      "field": "计算机视觉",
+      "meeting": "2027.06.20–25 · Seattle",
+      "source": "https://cvpr.thecvf.com/Conferences/2027/CallForPapers",
+      "note": "主会投稿。论文注册已于 11 月 10 日 AoE 截止；仅完成注册的论文可继续提交全文。",
+      "milestones": [
+        {
+          "id": "cvpr27-register",
+          "title": "摘要 / 论文注册",
+          "due": "2026-11-10T23:59:00-12:00",
+          "original": "2026.11.10 23:59 AoE"
+        },
+        {
+          "id": "cvpr27-paper",
+          "title": "全文截稿",
+          "due": "2026-11-16T23:59:00-12:00",
+          "original": "2026.11.16 23:59 AoE"
+        },
+        {
+          "id": "cvpr27-supp",
+          "title": "补充材料",
+          "due": "2026-11-23T23:59:00-12:00",
+          "original": "2026.11.23 23:59 AoE"
+        }
+      ],
+      "submissionStages": [
+        {
+          "id": "abstract",
+          "label": "摘要 / 注册",
+          "milestoneID": "cvpr27-register",
+          "note": ""
+        },
+        {
+          "id": "paper",
+          "label": "全文",
+          "milestoneID": "cvpr27-paper",
+          "note": ""
+        },
+        {
+          "id": "supplement",
+          "label": "补充材料",
+          "milestoneID": "cvpr27-supp",
+          "note": ""
+        }
+      ],
+      "quickNote": "摘要 / 注册已截止，仅已注册论文可继续提交。"
+    },
+    {
+      "id": "icml2027",
+      "name": "ICML",
+      "year": 2027,
+      "field": "机器学习",
+      "meeting": "2027.07.31–08.06 · Rio de Janeiro",
+      "source": "https://icml.cc/Conferences/2027/CallForPapers",
+      "note": "主会研究论文。1 月 8 日开放投稿，建议同日前注册 OpenReview；position papers 使用独立征稿安排。",
+      "milestones": [
+        {
+          "id": "icml27-abstract",
+          "title": "摘要截稿",
+          "due": "2027-01-14T23:59:00-12:00",
+          "original": "2027.01.14 23:59 AoE"
+        },
+        {
+          "id": "icml27-paper",
+          "title": "全文截稿",
+          "due": "2027-01-22T23:59:00-12:00",
+          "original": "2027.01.22 23:59 AoE"
+        }
+      ],
+      "submissionStages": [
+        {
+          "id": "abstract",
+          "label": "摘要",
+          "milestoneID": "icml27-abstract",
+          "note": ""
+        },
+        {
+          "id": "paper",
+          "label": "全文",
+          "milestoneID": "icml27-paper",
+          "note": ""
+        },
+        {
+          "id": "supplement",
+          "label": "补充材料",
+          "milestoneID": "icml27-paper",
+          "note": "与全文同截止"
+        }
+      ],
+      "quickNote": "补充材料与全文一起提交，没有单独延期窗口。"
+    },
+    {
+      "id": "iccv2027",
+      "name": "ICCV",
+      "year": 2027,
+      "field": "计算机视觉",
+      "meeting": "2027.10.03–07 · Hong Kong",
+      "source": "https://iccv.thecvf.com/Conferences/2027/Dates",
+      "note": "官方日期页已公布会期，尚未公布主会截稿日期。不会使用往年日期推算倒计时。",
+      "milestones": []
+    },
+    {
+      "id": "neurips2027",
+      "name": "NeurIPS",
+      "year": 2027,
+      "field": "机器学习",
+      "meeting": "会期待公布",
+      "source": "https://neurips.cc/",
+      "note": "核验时官网仍为 2026 届，未查到 2027 年主会正式截稿时间。",
+      "milestones": []
+    },
+    {
+      "id": "aaai2028",
+      "name": "AAAI",
+      "year": 2028,
+      "field": "人工智能",
+      "meeting": "会期待公布",
+      "source": "https://aaai.org/conference/aaai/",
+      "note": "2027 届主会投稿已结束；下一轮主会截稿时间尚未核实，保留在未来一年关注列表中。",
+      "milestones": []
+    },
+    {
+      "id": "iclr2028",
+      "name": "ICLR",
+      "year": 2028,
+      "field": "机器学习",
+      "meeting": "会期与截稿待公布",
+      "source": "https://iclr.cc/",
+      "note": "ICLR 已列入 2026 第七版 CCF A 类。2027 届主会投稿已结束，下一届正式截稿日期尚待公布。",
+      "milestones": []
+    },
+    {
+      "id": "cvpr2028",
+      "name": "CVPR",
+      "year": 2028,
+      "field": "计算机视觉",
+      "meeting": "会期待核实",
+      "source": "https://cvpr.thecvf.com/",
+      "note": "下一轮投稿日程尚未核实，保留在未来一年关注列表中。",
+      "milestones": []
+    },
+    {
+      "id": "aaai2027",
+      "name": "AAAI",
+      "year": 2027,
+      "field": "人工智能",
+      "meeting": "2027.02.16–23 · Montréal",
+      "source": "https://aaai.org/conference/aaai/aaai-27/main-technical-track-call/",
+      "note": "主技术赛道全文截稿已结束。不同 special track 日期不同；此处仅收录主会投稿。",
+      "milestones": [
+        {
+          "id": "aaai27-paper",
+          "title": "全文截稿",
+          "due": "2026-07-28T23:59:00-12:00",
+          "original": "2026.07.28 23:59 AoE"
+        }
+      ]
+    },
+    {
+      "id": "neurips2026",
+      "name": "NeurIPS",
+      "year": 2026,
+      "field": "机器学习",
+      "meeting": "2026.12.06–12 · Sydney",
+      "source": "https://neurips.cc/Conferences/2026/",
+      "note": "本届主会投稿已结束。此项用于查看未来一年内的会期；2027 届投稿日程单独列出。",
+      "milestones": [],
+      "closed": true
+    },
+    {
+      "id": "iclr2027",
+      "name": "ICLR",
+      "year": 2027,
+      "field": "机器学习",
+      "meeting": "2027.04.26–30 · California",
+      "source": "https://iclr.cc/Conferences/2027/CallForPapers",
+      "note": "本届主会投稿已结束。作者讨论为 2026 年 11 月 5–18 日，详细安排请查看官方页面；下一届投稿单独列入关注列表。",
+      "milestones": [
+        {
+          "id": "iclr27-abstract",
+          "title": "摘要截稿",
+          "due": "2026-09-18T23:59:00-12:00",
+          "original": "2026.09.18 AoE"
+        },
+        {
+          "id": "iclr27-paper",
+          "title": "全文截稿",
+          "due": "2026-09-25T23:59:00-12:00",
+          "original": "2026.09.25 AoE"
+        }
+      ]
+    },
+    {
+      "id": "ijcai2027",
+      "name": "IJCAI",
+      "year": 2027,
+      "field": "人工智能",
+      "meeting": "2027.08.07–13 · 京都",
+      "source": "https://2027.ijcai.org/",
+      "note": "另有 8 月 15–17 日横琴卫星会议。",
+      "milestones": [
+        {
+          "id": "ijcai27-abstract",
+          "title": "摘要注册",
+          "due": "2027-01-04T23:59:00-12:00",
+          "original": "2027.01.04 23:59 AoE"
+        },
+        {
+          "id": "ijcai27-paper",
+          "title": "全文截稿",
+          "due": "2027-01-11T23:59:00-12:00",
+          "original": "2027.01.11 23:59 AoE"
+        }
+      ],
+      "submissionStages": [
+        {
+          "id": "abstract",
+          "label": "摘要注册",
+          "milestoneID": "ijcai27-abstract",
+          "note": ""
+        },
+        {
+          "id": "paper",
+          "label": "全文截稿",
+          "milestoneID": "ijcai27-paper",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "eccv2028",
+      "name": "ECCV",
+      "year": 2028,
+      "field": "计算机视觉",
+      "meeting": "",
+      "source": "https://eccv.ecva.net/",
+      "note": "主会投稿时间待组委会公告。",
+      "milestones": [],
+      "submissionStages": [
+        {
+          "id": "paper",
+          "label": "全文截稿",
+          "note": "待公布"
+        }
+      ]
+    }
+  ],
+  "rankingEdition": "2026 第七版 · 主会正式长文"
+}

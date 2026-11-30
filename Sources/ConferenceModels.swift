@@ -1,0 +1,414 @@
+// Adapted from the local 时序 app. Preserve official dates, stage links and stable IDs.
+import Foundation
+
+enum Shixu {
+
+static let beijing = TimeZone(identifier: "Asia/Shanghai")!
+static let isoParser = ISO8601DateFormatter()
+static func parseDate(_ text: String) -> Date? { isoParser.date(from: text) }
+static func dateText(_ date: Date, _ format: String = "MM.dd HH:mm") -> String {
+    let f = DateFormatter(); f.locale = Locale(identifier: "zh_CN"); f.timeZone = beijing; f.dateFormat = format
+    return f.string(from: date)
+}
+
+struct Milestone: Codable, Identifiable, Hashable {
+    var id: String; var title: String; var due: String; var original: String
+    var date: Date? { parseDate(due) }
+}
+struct SubmissionStage: Codable, Identifiable, Hashable {
+    var id: String
+    var label: String
+    var milestoneID: String?
+    var note: String
+}
+struct Conference: Codable, Identifiable, Hashable {
+    var id: String; var name: String; var year: Int; var field: String; var meeting: String
+    var source: String; var note: String; var milestones: [Milestone]; var closed: Bool?
+    var submissionStages: [SubmissionStage]?
+    var quickNote: String?
+    var displayName: String { "\(name) \(year)" }
+
+    func applyingEdits(_ draft: Self, from original: Self) throws -> Self {
+        var edited = self
+        if draft.name != original.name { edited.name = draft.name }
+        if draft.year != original.year { edited.year = draft.year }
+        if draft.source != original.source { edited.source = draft.source }
+        if draft.meeting != original.meeting { edited.meeting = draft.meeting }
+        if draft.note != original.note { edited.note = draft.note }
+        if draft.milestones != original.milestones {
+            guard milestones == original.milestones else {
+                throw DataError.invalid("截稿日期已更新。请重新打开编辑窗口，再修改截止阶段。")
+            }
+            edited.milestones = draft.milestones
+            edited.submissionStages = resolvedSubmissionStages(edited)
+            edited.closed = nil
+        }
+        return edited
+    }
+}
+struct Catalog: Codable {
+    var version: Int; var verifiedOn: String; var rankingSource: String; var rankingEdition: String?; var conferences: [Conference]
+    func validate() throws {
+        guard version == 1, conferences.count <= 100,
+              Set(conferences.map(\.id)).count == conferences.count,
+              dateOnlyIsValid(verifiedOn) else { throw DataError.invalid("会议文件格式或核验日期不正确") }
+        var ids = Set<String>()
+        for c in conferences {
+            guard !c.id.isEmpty, !c.name.isEmpty, c.name.count <= 80, c.year >= 2026, c.year <= 2100,
+                  URL(string:c.source)?.scheme == "https", URL(string:c.source)?.host != nil,
+                  c.milestones.count <= 30 else { throw DataError.invalid("会议资料不完整：\(c.name)") }
+            if let stages=c.submissionStages {
+                guard Set(stages.map(\.id)).count == stages.count else { throw DataError.invalid("投稿阶段 ID 重复") }
+                for stage in stages {
+                    guard ["abstract","paper","supplement"].contains(stage.id), !stage.label.isEmpty,
+                          stage.milestoneID == nil || c.milestones.contains(where:{$0.id == stage.milestoneID}) else {
+                        throw DataError.invalid("投稿阶段引用无效：\(c.name)")
+                    }
+                }
+            }
+            for m in c.milestones {
+                guard !m.id.isEmpty, ids.insert(m.id).inserted, !m.title.isEmpty, m.date != nil else {
+                    throw DataError.invalid("日期无效或节点 ID 重复：\(m.title)")
+                }
+            }
+        }
+    }
+}
+static func dateOnlyIsValid(_ s: String) -> Bool {
+    let f = DateFormatter(); f.locale = Locale(identifier:"en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; f.isLenient = false
+    guard let d = f.date(from:s) else { return false }; return f.string(from:d) == s
+}
+enum DataError: LocalizedError { case invalid(String); var errorDescription: String? { if case .invalid(let s) = self { return s }; return nil } }
+struct PersonalTask: Codable, Identifiable, Hashable {
+    var id: String = UUID().uuidString
+    var title: String; var due: Date; var note: String = ""; var done: Bool = false
+}
+struct Preferences: Codable {
+    var tasks: [PersonalTask] = []
+    var completed: Set<String> = []
+    var muted: Set<String> = []
+    var notifications = false
+    var reminderDays: [Int] = [7,3,1]
+    var pinned = false
+    var compact = false
+    var presentationVersion: Int? = 2
+}
+struct DeadlineItem: Identifiable {
+    var id: String; var title: String; var subtitle: String; var due: Date; var original: String
+    var conferenceID: String?; var done: Bool; var muted: Bool
+    var isPersonal: Bool { conferenceID == nil }
+}
+static func deadlines(_ catalog: Catalog, _ prefs: Preferences) -> [DeadlineItem] {
+    var result = catalog.conferences.flatMap { c in
+        c.milestones.compactMap { m -> DeadlineItem? in
+            guard let d = m.date else { return nil }
+            return DeadlineItem(id:m.id, title:c.displayName, subtitle:m.title, due:d, original:m.original,
+                                conferenceID:c.id, done:prefs.completed.contains(m.id), muted:prefs.muted.contains(c.id))
+        }
+    }
+    result += prefs.tasks.map { DeadlineItem(id:$0.id, title:$0.title, subtitle:"个人任务", due:$0.due,
+                                            original:"北京时间 UTC+8", conferenceID:nil, done:$0.done, muted:false) }
+    return result.sorted { $0.due == $1.due ? $0.id < $1.id : $0.due < $1.due }
+}
+static func withinYear(_ d: Date, from now: Date) -> Bool {
+    var c = Calendar(identifier:.gregorian); c.timeZone = beijing
+    return d >= now && d <= c.date(byAdding:.year,value:1,to:now)!
+}
+
+enum Page: String, CaseIterable {
+    case dates = "会议时间"
+    case annual = "年度会议"
+}
+enum TimingGroup: Int, CaseIterable {
+    case upcoming, pending, past
+    var title: String {
+        switch self {
+        case .upcoming: return "即将截止"
+        case .pending: return "截稿待公布"
+        case .past: return "投稿已截止"
+        }
+    }
+}
+struct ConferenceTiming: Identifiable {
+    let conference: Conference
+    let group: TimingGroup
+    let milestone: Milestone?
+    let date: Date?
+    var id: String { conference.id }
+}
+static func conferenceTimeline(_ catalog: Catalog, now: Date) -> [ConferenceTiming] {
+    let cutoff = now.addingTimeInterval(-30 * 86400)
+    let entries: [ConferenceTiming] = catalog.conferences.compactMap { conference in
+        var dated: [(milestone: Milestone, date: Date)] = []
+        for milestone in conference.milestones {
+            if let date = milestone.date { dated.append((milestone, date)) }
+        }
+        dated.sort { left, right in
+            if left.date == right.date { return left.milestone.id < right.milestone.id }
+            return left.date < right.date
+        }
+        if let upcoming = dated.first(where: { $0.date > now }) {
+            return ConferenceTiming(conference: conference, group: .upcoming, milestone: upcoming.milestone, date: upcoming.date)
+        }
+        if conference.closed != true {
+            let stages = resolvedSubmissionStages(conference)
+            let paper = stages.first { $0.id == "paper" }
+            if paper?.milestoneID == nil && (paper != nil || stages.contains { $0.id == "abstract" && $0.milestoneID != nil }) {
+                return ConferenceTiming(conference: conference, group: .pending, milestone: nil, date: nil)
+            }
+        }
+        let last = dated.last
+        if let last, last.date <= cutoff { return nil }
+        return ConferenceTiming(conference: conference, group: last != nil || conference.closed == true ? .past : .pending,
+                                milestone: last?.milestone, date: last?.date)
+    }
+    return entries.sorted { left, right in
+        if left.group != right.group { return left.group.rawValue < right.group.rawValue }
+        if let first = left.date, let second = right.date, first != second {
+            return left.group == .past ? first > second : first < second
+        }
+        if (left.date == nil) != (right.date == nil) { return left.date != nil }
+        if left.conference.year != right.conference.year { return left.conference.year < right.conference.year }
+        if left.conference.name != right.conference.name { return left.conference.name < right.conference.name }
+        return left.id < right.id
+    }
+}
+private static let submissionDefinitions = [
+    (id: "abstract", label: "摘要 / 注册", keywords: ["摘要", "注册"]),
+    (id: "paper", label: "全文", keywords: ["全文", "ARR", "full paper", "full-paper"]),
+    (id: "supplement", label: "补充材料", keywords: ["补充"])
+]
+
+static func resolvedSubmissionStages(_ c: Conference) -> [SubmissionStage] {
+    let milestoneIDs = Set(c.milestones.map(\.id))
+    var stages = (c.submissionStages ?? []).filter { $0.milestoneID.map(milestoneIDs.contains) ?? true }
+    var linked = Set(stages.compactMap(\.milestoneID))
+    for (id, label, keywords) in submissionDefinitions {
+        let existing = stages.firstIndex { $0.id == id }
+        if let existing, stages[existing].milestoneID != nil { continue }
+        guard let match = c.milestones.first(where: { m in
+            !linked.contains(m.id) && keywords.contains { m.title.localizedCaseInsensitiveContains($0) }
+        }) else { continue }
+        if let existing {
+            stages[existing].milestoneID = match.id
+            stages[existing].note = ""
+        } else {
+            stages.append(.init(id: id, label: label, milestoneID: match.id, note: ""))
+        }
+        linked.insert(match.id)
+    }
+    return stages
+}
+
+static func stagesForConference(_ c: Conference) -> [SubmissionStage] {
+    let resolved = resolvedSubmissionStages(c)
+    let stages = c.submissionStages == nil ? submissionDefinitions.map { definition in
+        resolved.first { $0.id == definition.id } ??
+            SubmissionStage(id: definition.id, label: definition.label, note: "未公布独立截止时间")
+    } : resolved
+    let linked = Set(stages.compactMap(\.milestoneID))
+    return stages + c.milestones.filter { !linked.contains($0.id) }.map {
+        SubmissionStage(id: $0.id, label: $0.title, milestoneID: $0.id, note: "")
+    }
+}
+
+static func countdown(_ date: Date, now: Date) -> (String, String) {
+    let seconds = date.timeIntervalSince(now)
+    guard seconds > 0 else { return ("已截止", "") }
+    let mins = max(1, Int(ceil(seconds / 60)))
+    if mins < 60 { return ("\(mins)", "分钟") }
+    let hours = mins / 60
+    if hours < 48 { return ("\(hours)", "小时 \(mins % 60) 分") }
+    return ("\(hours / 24)", "天 \(hours % 24) 小时")
+}
+static func compactCountdown(_ d: Date, now: Date) -> String {
+    let diff = d.timeIntervalSince(now)
+    if diff <= 0 { return "已截止" }
+    if diff < 3600 { return "\(max(1,Int(ceil(diff/60)))) 分钟" }
+    if diff < 172800 { return "\(Int(diff/3600)) 小时" }
+    return "\(Int(ceil(diff/86400))) 天"
+}
+struct ReminderPlan { var id: String; var item: DeadlineItem; var fire: Date; var label: String }
+static func reminderPlans(items:[DeadlineItem], days:[Int], now:Date) -> [ReminderPlan] {
+    var plans:[ReminderPlan] = []
+    for item in items where !item.done && !item.muted && withinYear(item.due,from:now) {
+        let offsets = Array(Set(days.filter { $0 > 0 && $0 <= 365 })).sorted().map { ($0 * 86400,"\($0) 天") } + [(3600,"1 小时"),(0,"现在")]
+        for (seconds,label) in offsets {
+            let fire = item.due.addingTimeInterval(-Double(seconds))
+            if fire > now.addingTimeInterval(1) { plans.append(ReminderPlan(id:"deadline.\(item.id).\(seconds)",item:item,fire:fire,label:label)) }
+        }
+    }
+    return Array(plans.sorted { $0.fire < $1.fire }.prefix(60))
+}
+static func icsEscape(_ s:String) -> String { s.replacingOccurrences(of:"\\",with:"\\\\").replacingOccurrences(of:"\r",with:"").replacingOccurrences(of:"\n",with:"\\n").replacingOccurrences(of:";",with:"\\;").replacingOccurrences(of:",",with:"\\,") }
+static func foldICS(_ s:String) -> String {
+    var lines:[String] = []; var line = ""; var bytes = 0
+    for ch in s { let piece = String(ch); let n = piece.utf8.count
+        if bytes + n > 73 { lines.append(line); line = " "; bytes = 1 }; line += piece; bytes += n
+    }; lines.append(line); return lines.joined(separator:"\r\n")
+}
+static func exportICS(_ items:[DeadlineItem], now:Date) -> String {
+    let f = DateFormatter(); f.locale=Locale(identifier:"en_US_POSIX"); f.timeZone=TimeZone(secondsFromGMT:0); f.dateFormat="yyyyMMdd'T'HHmmss'Z'"
+    var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//DeadLine//AI Deadlines//ZH","CALSCALE:GREGORIAN","X-WR-CALNAME:DeadLine 会议"]
+    for item in items where !item.done && !item.muted && withinYear(item.due,from:now) {
+        lines += ["BEGIN:VEVENT","UID:\(item.id)@shixu.local","DTSTAMP:\(f.string(from:now))","DTSTART:\(f.string(from:item.due))","DTEND:\(f.string(from:item.due.addingTimeInterval(60)))","SUMMARY:\(icsEscape(item.title + " · " + item.subtitle))","DESCRIPTION:\(icsEscape("北京时间 " + dateText(item.due,"yyyy.MM.dd HH:mm") + "；官方原时区 " + item.original))","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:截止提醒","TRIGGER:-P1D","END:VALARM","END:VEVENT"]
+    }
+    return (lines+["END:VCALENDAR"]).map(foldICS).joined(separator:"\r\n") + "\r\n"
+}
+
+
+}
+
+// CCFDDL publishes local wall-clock times; only its submission fields feed reminders.
+enum CCFDDL {
+  static let endpoint = URL(string: "https://ccfddl.com/conference/initial.json")!
+
+  struct Feed: Decodable { let conferences: [Series] }
+  struct Series: Decodable {
+    let title: String
+    let confs: [Edition]
+  }
+  struct Edition: Decodable {
+    let year: Int
+    let link: String?
+    let timezone: String?
+    let date: String?
+    let place: String?
+    let timeline: [Timeline]
+  }
+  struct Timeline: Decodable {
+    let abstract_deadline: String?
+    let deadline: String?
+  }
+  private enum Stage: String, CaseIterable {
+    case paper, abstract
+    var title: String { self == .paper ? "全文截稿" : "摘要 / 注册" }
+  }
+  private struct Deadline {
+    let date: Date
+    let original: String
+  }
+
+  static func download() async throws -> Feed {
+    var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.httpShouldHandleCookies = false
+    let (data, response) = try await URLSession.shared.data(for: request)
+    guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+          http.url?.scheme == "https", http.url?.host == endpoint.host, data.count <= 2_000_000 else {
+      throw AppError.invalid("未能读取 CCFDDL 会议资料")
+    }
+    let feed = try JSONDecoder().decode(Feed.self, from: data)
+    guard !feed.conferences.isEmpty else { throw AppError.invalid("CCFDDL 会议资料为空") }
+    return feed
+  }
+
+  static func merge(_ feed: Feed, into catalog: Shixu.Catalog, now: Date) throws -> Shixu.Catalog {
+    func key(_ title: String) -> String { title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    let tracked = Dictionary(grouping: catalog.conferences) { key($0.name) }
+    let remote = Dictionary(grouping: feed.conferences) { key($0.title) }
+    var result = catalog
+    for name in tracked.keys.sorted() where name != "acl" {
+      guard let latest = tracked[name]?.max(by: { $0.year < $1.year }),
+            let series = remote[name], series.count == 1 else { continue }
+      let editions = Dictionary(grouping: series[0].confs, by: \.year)
+      for year in editions.keys.sorted() {
+        guard (2026...2100).contains(year), let rows = editions[year], rows.count == 1 else { continue }
+        let edition = rows[0]
+        let dates = deadlines(for: edition)
+        guard !dates.isEmpty else { continue }
+        let existing = result.conferences.indices.filter {
+          key(result.conferences[$0].name) == name && result.conferences[$0].year == year
+        }
+        if existing.count == 1 {
+          apply(dates, to: &result.conferences[existing[0]])
+        } else if existing.isEmpty, year > latest.year, result.conferences.count < 100,
+                  dates.values.contains(where: { $0.date > now }) {
+          let source = edition.link.flatMap(URL.init(string:)).flatMap { url in
+            url.scheme == "https" && url.host != nil && url.user == nil ? url.absoluteString : nil
+          } ?? "https://ccfddl.com/"
+          let meeting = [edition.date, edition.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+          var conference = Shixu.Conference(id: "ccfddl-\(name)-\(year)", name: latest.name, year: year,
+            field: latest.field, meeting: meeting, source: source, note: "截稿日期来自 CCFDDL。", milestones: [])
+          apply(dates, to: &conference)
+          result.conferences.append(conference)
+        }
+      }
+    }
+    try result.validate()
+    return result
+  }
+
+  private static func deadlines(for edition: Edition) -> [Stage: Deadline] {
+    guard let label = edition.timezone?.trimmingCharacters(in: .whitespacesAndNewlines),
+          let zone = timeZone(label) else { return [:] }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = zone
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+    formatter.isLenient = false
+    var dates: [Stage: Deadline] = [:]
+    for stage in Stage.allCases {
+      var candidates: [Date: String] = [:]
+      for timeline in edition.timeline {
+        guard let raw = (stage == .paper ? timeline.deadline : timeline.abstract_deadline)?
+          .trimmingCharacters(in: .whitespacesAndNewlines),
+          let date = formatter.date(from: raw), formatter.string(from: date) == raw else { continue }
+        candidates[date] = raw
+      }
+      // Multiple submission rounds with different times are ambiguous for a single main-track row.
+      if candidates.count == 1, let (date, raw) = candidates.first {
+        dates[stage] = Deadline(date: date, original: "\(raw) \(label) · CCFDDL")
+      }
+    }
+    return dates
+  }
+
+  private static func timeZone(_ label: String) -> TimeZone? {
+    switch label.uppercased() {
+    case "AOE": return TimeZone(secondsFromGMT: -12 * 3600)
+    case "PT": return TimeZone(identifier: "America/Los_Angeles")
+    case "UTC", "GMT": return TimeZone(secondsFromGMT: 0)
+    default: break
+    }
+    let upper = label.uppercased()
+    if upper.hasPrefix("UTC+") || upper.hasPrefix("UTC-") || upper.hasPrefix("GMT+") || upper.hasPrefix("GMT-") {
+      let offset = upper.dropFirst(3)
+      let parts = offset.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
+      guard (1...2).contains(parts.count), let hours = Int(parts[0]), (0...14).contains(hours) else { return nil }
+      let minutes = parts.count == 2 ? Int(parts[1]) : 0
+      guard let minutes, (0...59).contains(minutes), hours < 14 || minutes == 0 else { return nil }
+      return TimeZone(secondsFromGMT: (offset.first == "-" ? -1 : 1) * (hours * 3600 + minutes * 60))
+    }
+    return TimeZone(identifier: label)
+  }
+
+  private static func apply(_ dates: [Stage: Deadline], to conference: inout Shixu.Conference) {
+    let iso = ISO8601DateFormatter()
+    for stage in Stage.allCases {
+      guard let deadline = dates[stage] else { continue }
+      let stages = Shixu.resolvedSubmissionStages(conference)
+      let paperID = stages.first(where: { $0.id == Stage.paper.rawValue })?.milestoneID
+      let oldID = stages.first(where: { $0.id == stage.rawValue })?.milestoneID
+      let id = (stage == .abstract && oldID == paperID ? nil : oldID)
+        ?? "\(conference.id)-ccfddl-\(stage.rawValue)"
+      let due = iso.string(from: deadline.date)
+      if let index = conference.milestones.firstIndex(where: { $0.id == id }) {
+        conference.milestones[index].due = due
+        conference.milestones[index].original = deadline.original
+      } else {
+        conference.milestones.append(.init(id: id, title: stage.title, due: due, original: deadline.original))
+      }
+      if var explicit = conference.submissionStages {
+        if let index = explicit.firstIndex(where: { $0.id == stage.rawValue }) {
+          if explicit[index].milestoneID == nil { explicit[index].note = "" }
+          explicit[index].milestoneID = id
+        } else {
+          explicit.append(.init(id: stage.rawValue, label: stage.title, milestoneID: id, note: ""))
+        }
+        conference.submissionStages = explicit
+      }
+    }
+  }
+}

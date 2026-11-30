@@ -1,0 +1,137 @@
+import Foundation
+import UserNotifications
+
+struct ReminderEvent: Equatable {
+  let id: String
+  let title: String
+  let body: String
+  let deadline: Date
+  let section: Int
+  var announcement: String? = nil
+}
+
+struct ReminderLedger: Codable, Equatable {
+  var pendingAnnouncements: Set<String> = []
+  var sent: [String: Date] = [:]
+
+  mutating func record(_ event: ReminderEvent, now: Date) {
+    if let announcement = event.announcement { pendingAnnouncements.remove(announcement) }
+    let oldest = now.addingTimeInterval(-30 * 86400)
+    sent = sent.filter { $0.value > oldest }
+    sent[event.id] = event.deadline
+  }
+}
+
+enum ReminderPlanner {
+  static let paperDays = [30, 7, 1]
+  private static let day: TimeInterval = 86400
+
+  static func firstPublication(_ old: Shixu.Catalog, _ updated: Shixu.Catalog, now: Date) -> Set<String> {
+    let known = Set(old.conferences.filter { !$0.milestones.isEmpty || $0.closed == true }.map(\.id))
+    return Set(updated.conferences.filter { c in
+      !known.contains(c.id) && c.milestones.contains { $0.date.map { $0 > now } ?? false }
+    }.map(\.id))
+  }
+
+  static func ready(_ data: ReminderData, now: Date, awake: Bool) -> [ReminderEvent] {
+    guard awake else { return [] }
+    let ledger = data.reminderLedger ?? ReminderLedger()
+    let thresholds = Set(data.reminderDays).intersection(paperDays).sorted()
+    var events: [ReminderEvent] = []
+
+    if data.conferenceEnabled {
+      for conference in data.catalog.conferences where !data.muted.contains(conference.id) {
+        let milestones = conference.milestones.compactMap { milestone in
+          milestone.date.flatMap { $0 > now ? (milestone, $0) : nil }
+        }
+        let stages = Shixu.resolvedSubmissionStages(conference)
+        let paperID = stages.first { $0.id == "paper" }?.milestoneID
+        let supplementID = stages.first { $0.id == "supplement" }?.milestoneID
+        let name = conference.displayName
+        if ledger.pendingAnnouncements.contains(conference.id),
+           let next = milestones.min(by: { $0.1 < $1.1 }) {
+          let id = "shixu-awake-publication.\(conference.id)"
+          if ledger.sent[id] == nil {
+            events.append(.init(id: id, title: "\(name) 投稿时间公布了",
+              body: "\(next.0.title) · 北京时间 \(Shixu.dateText(next.1, "M月d日 HH:mm"))",
+              deadline: next.1, section: 0, announcement: conference.id))
+            // The new-date notice covers this meeting for the current check.
+            continue
+          }
+        }
+
+        for (milestone, due) in milestones {
+          let remaining = due.timeIntervalSince(now)
+          let isPaper = milestone.id == paperID
+          let windows = isPaper ? thresholds : [1]
+          guard let window = windows.first(where: { remaining <= Double($0) * day }) else { continue }
+          let id = "shixu-awake-deadline.\(milestone.id).\(window).\(Int(due.timeIntervalSince1970))"
+          guard ledger.sent[id] == nil else { continue }
+          let title: String
+          if isPaper {
+            title = window == 1 ? "\(name) 即将截稿！" : "\(name) 还有 \(Int(ceil(remaining / day))) 天截稿"
+          } else if milestone.id == supplementID {
+            title = "\(name) 补充材料即将截稿！"
+          } else {
+            title = "\(name) \(milestone.title)即将截止"
+          }
+          events.append(.init(id: id, title: title, body: "北京时间 \(Shixu.dateText(due, "M月d日 HH:mm"))",
+            deadline: due, section: 0))
+        }
+      }
+    }
+
+    if data.subscriptionEnabled {
+      for item in data.subscriptions where item.status == "active" {
+        let due = item.nextRenewal
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: item.timeZone) ?? Shixu.beijing
+        guard due > now,
+              let start = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: due)),
+              now >= start else { continue }
+        let id = "shixu-awake-subscription.\(item.id.uuidString).\(Int(due.timeIntervalSince1970))"
+        guard ledger.sent[id] == nil else { continue }
+        events.append(.init(id: id, title: "\(item.name) 要到期了！",
+          body: "北京时间 \(Shixu.dateText(due, "M月d日 HH:mm")) 到期 · 到期后可在 DeadLine 中确认是否续费。",
+          deadline: due, section: 1))
+      }
+    }
+    return events.sorted { $0.deadline == $1.deadline ? $0.id < $1.id : $0.deadline < $1.deadline }
+  }
+}
+
+enum ReminderNotifications {
+  static let center = UNUserNotificationCenter.current()
+
+  static func deliver(_ event: ReminderEvent) async throws {
+    let content = UNMutableNotificationContent()
+    content.title = event.title; content.body = event.body; content.sound = .default
+    content.userInfo = ["section": event.section]
+    try await center.add(UNNotificationRequest(identifier: event.id, content: content, trigger: nil))
+  }
+
+  static func removeLegacySchedules() async {
+    let ids = await center.pendingNotificationRequests().map(\.identifier).filter {
+      $0.hasPrefix("shixu-conference-") || $0.hasPrefix("shixu-subscription-")
+    }
+    if !ids.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ids) }
+  }
+
+  static func authorized(requestPermission: Bool) async throws -> Bool {
+    var settings = await center.notificationSettings()
+    if requestPermission && settings.authorizationStatus == .notDetermined {
+      _ = try await center.requestAuthorization(options: [.alert, .sound])
+      settings = await center.notificationSettings()
+    }
+    return settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+  }
+  static func status() async -> [String: Any] {
+    let settings = await center.notificationSettings()
+    let rows = await center.pendingNotificationRequests().map { request in
+      ["id": request.identifier, "title": request.content.title,
+       "fire": (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate().map { ISO8601DateFormatter().string(from: $0) } ?? ""]
+    }
+    return ["authorized": settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional,
+      "bannersEnabled": settings.alertSetting == .enabled && settings.alertStyle != .none,"requests":rows]
+  }
+}
