@@ -121,9 +121,9 @@ enum MenuIcon {
       Task { @MainActor in
         do {
           if action=="--sync-notifications" {
-            throw AppError.invalid("DeadLine常驻时会自动检查提醒；请打开DeadLine菜单。")
+            throw AppError.invalid("DeadLine 常驻时会自动检查提醒；请打开 DeadLine 菜单。")
           } else if action=="--test-notification" {
-            let content=UNMutableNotificationContent();content.title="DeadLine提醒已准备好";content.body="会议和订阅提醒已迁移到DeadLine。";content.sound = .default
+            let content=UNMutableNotificationContent();content.title="DeadLine 提醒已准备好";content.body="会议和订阅提醒已就绪。";content.sound = .default
             try await ReminderNotifications.center.add(UNNotificationRequest(identifier:"shixu-test",content:content,trigger:UNTimeIntervalNotificationTrigger(timeInterval:4,repeats:false)))
           } else if action=="--test-clear" {
             ReminderNotifications.center.removePendingNotificationRequests(withIdentifiers:["shixu-test"])

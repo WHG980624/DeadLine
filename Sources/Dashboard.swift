@@ -8,7 +8,7 @@ enum Palette {
     })
   }
 
-  // Native macOS adaptive surfaces (OpenUsage style) + whisper-fresh botanical tint
+  // Native macOS adaptive surfaces + subtle botanical green tint
   static let panelBody = Color(nsColor: .windowBackgroundColor)
   static let cardFill = Color(nsColor: .quaternarySystemFill)
   static let cardHover = adaptive(light: NSColor(white: 0, alpha: 0.04), dark: NSColor(white: 1, alpha: 0.065))
@@ -107,7 +107,7 @@ extension View {
   }
 }
 
-// MARK: - OpenUsage-style CapsuleSegments
+// MARK: - CapsuleSegments
 
 struct CapsuleSegments: View {
   let options: [(value: Int, title: String, count: Int)]
@@ -158,7 +158,7 @@ struct CapsuleSegments: View {
   }
 }
 
-// MARK: - OpenUsage-style Circular Footer Icon Button & Compact Badges
+// MARK: - Circular Footer Icon Button & Compact Badges
 
 struct CircleIconButton: View {
   let symbol: String
@@ -257,7 +257,7 @@ private struct QuietButtonBody: View {
   }
 }
 
-// MARK: - RootView (OpenUsage Native Popover Layout)
+// MARK: - RootView (Native Popover Layout)
 
 struct RootView: View {
   @Bindable var store: ReminderStore
@@ -275,7 +275,7 @@ struct RootView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      // OpenUsage-style Top Bar
+      // Top Bar
       topBar
         .padding(.horizontal, Palette.Spacing.xl)
         .padding(.top, compact ? Palette.Spacing.xl : 30)
@@ -331,7 +331,7 @@ struct RootView: View {
       .scrollIndicators(.hidden)
       .frame(height: min(max(measuredHeight, 100), compact ? 440 : 520))
 
-      // OpenUsage-style Footer
+      // Footer
       VStack(spacing: 0) {
         Divider().opacity(0.6)
         HStack(spacing: 8) {
@@ -662,7 +662,7 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           SettingsActionRow(
-            title: "退出DeadLine",
+            title: "退出 DeadLine",
             symbol: "power",
             destructive: true
           ) {
@@ -671,7 +671,7 @@ struct RootView: View {
         }
         .cardSurface()
 
-        Text("随登录启动 · 会议日期核验于 \(store.data.catalog.verifiedOn)")
+        Text("会议日期核验于 \(store.data.catalog.verifiedOn)")
           .font(.system(size: 10.5))
           .foregroundStyle(.tertiary)
           .padding(.horizontal, Palette.Spacing.xl)
@@ -742,7 +742,7 @@ private struct EmptySectionCard: View {
   }
 }
 
-// MARK: - Conference Section & Rows (OpenUsage DashboardProviderSection Grammar)
+// MARK: - Conference Section & Rows
 
 struct ConferenceSection: View {
   let store: ReminderStore
@@ -898,7 +898,7 @@ struct ConferenceRow: View {
               .rotationEffect(.degrees(expanded ? 180 : 0))
           }
 
-          // Row 2: OpenUsage-style progress meter + date (for upcoming) or clean metadata line
+          // Row 2: Progress meter + date (for upcoming) or clean metadata line
           if item.group == .upcoming, let date = item.date {
             HStack(spacing: 10) {
               LevelBar(fill: proximityFill, tint: severityColor)

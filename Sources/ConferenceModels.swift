@@ -1,4 +1,4 @@
-// Adapted from the local 时序 app. Preserve official dates, stage links and stable IDs.
+// Preserve official dates, stage links, and stable IDs.
 import Foundation
 
 enum Shixu {
