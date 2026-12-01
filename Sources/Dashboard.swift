@@ -311,7 +311,7 @@ struct RootView: View {
       // Scrollable Dashboard / Settings / Directory Body
       if store.section == 3 {
         ConferenceCatalogView(store: store)
-          .frame(height: compact ? 440 : 520)
+          .frame(height: compact ? 332 : 500)
       } else {
         ScrollView {
           VStack(alignment: .leading, spacing: Palette.Spacing.xxl) {
