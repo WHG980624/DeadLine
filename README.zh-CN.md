@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="#快速开始"><strong>快速开始</strong></a> ·
+  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><strong>下载 macOS 版</strong></a> ·
   <a href="#会议截稿追踪">会议截稿</a> ·
   <a href="#订阅与续费管理">订阅续费</a> ·
   <a href="#亮屏智能提醒">智能提醒</a> ·
-  <a href="#为日常使用打磨的细节">设计细节</a> ·
+  <a href="#下载与安装">安装说明</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
@@ -88,15 +88,31 @@
 - **本地优先与安全存储。** 全部数据以可读 JSON 保存在 `~/Library/Application Support/ShixuReminders/state.json`，采用原子写入与严格格式校验；若文件异常会自动暂停写入以保护原始数据，随时可在设置中一键导出 JSON 备份。
 - **零第三方依赖。** 纯 Swift 5 与系统框架构建；除读取 CCFDDL 公开日程外不发起其他网络请求，无需账号与 API Key，无任何遥测上报。
 
-## 快速开始
+## 下载与安装
 
-需要 **macOS 15（Sequoia）** 或更高版本，以及 Xcode 命令行工具（`swiftc`）。如果尚未安装编译器，可先运行：
+当前版本：**[v1.0.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.0.0)**，支持 **macOS 15（Sequoia）** 及以上系统的 **Apple Silicon（M 系列）** 与 **Intel** Mac。
+
+| 平台 | 安装包 |
+| --- | --- |
+| macOS 15+（Apple Silicon & Intel 通用） | [下载通用版 DMG](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg) |
+
+[SHA256SUMS](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/SHA256SUMS) · [全部版本](https://github.com/WHG980624/DeadLine/releases)
+
+1. 打开 DMG，将 **DeadLine.app** 拖入 **应用程序（Applications）**。
+2. **首次打开放行**：由于开源版本采用本地临时签名、未经过 Apple 付费公证，首次打开时 macOS 可能会拦截提示“无法验证开发者”或“已损坏”。在终端执行一次下面命令即可正常打开（之后不再提示）：
 
 ```sh
-xcode-select --install
+xattr -dr com.apple.quarantine /Applications/DeadLine.app
 ```
 
-克隆仓库后在根目录编译、运行自检并启动：
+*（也可以在弹窗点击完成后，前往 **系统设置 → 隐私与安全性**，滑到底部点击 **仍要打开**。）*
+
+3. 启动后点击右上角菜单栏沙漏图标，按提示允许 macOS 通知；如需开机自启，可将 **DeadLine** 添加到 **系统设置 → 通用 → 登录项**。
+
+<details>
+<summary><strong>从源码构建与开发</strong></summary>
+
+需要 **macOS 15+** 和 Xcode 命令行工具（如未安装可先运行 `xcode-select --install`）。本机编译的应用不带隔离标签，可直接打开：
 
 ```sh
 git clone https://github.com/WHG980624/DeadLine.git
@@ -106,11 +122,6 @@ open "build/DeadLine.app"
 ```
 
 `build.sh` 会按本机架构调用系统框架编译生成 `build/DeadLine.app`，完成本地临时签名，并自动执行内置自检用例。
-
-启动后点击菜单栏沙漏图标，按提示允许 macOS 通知（也可随时在设置中检查通知权限）。如需长期使用，可将 `build/DeadLine.app` 拖入「应用程序」，并按需添加到**系统设置 → 通用 → 登录项**。
-
-<details>
-<summary><strong>源码结构与开发</strong></summary>
 
 | 路径 | 职责 |
 | --- | --- |
