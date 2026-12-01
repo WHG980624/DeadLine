@@ -43,14 +43,14 @@ Academic submissions rarely boil down to a single date. DeadLine tracks each sta
 - **Stage-by-stage breakdown.** Expand any conference card to compare **Abstract / Registration**, **Full Paper**, and **Supplementary Material** side by side. Passed stages check off automatically, the next cutoff stays highlighted, and hovering any timestamp shows the original official timezone string (such as `2026.11.16 23:59 AoE`).
 - **Automatic timezone conversion.** Parses `AoE` (`UTC-12`), `PT` (DST-aware), `UTC`/`GMT`, arbitrary `UTC±HH:MM` offsets, and IANA timezones, normalizing every countdown to Beijing time (`UTC+8`). Urgency bars shift from botanical green to amber within 14 days and red within 48 hours.
 - **Smart grouping and lifecycle.** Collapsible **Upcoming**, **Pending**, and **Closed** groups sort upcoming venues by their next submission stage rather than the conference start date. If an abstract deadline passes while the full-paper date is still `TBD`, the conference stays in *Pending* instead of disappearing. Closed editions remain visible for 30 days after their final cutoff, then archive out of the main list while remaining in exports.
-- **CCF-A starter catalog included.** First launch includes major AI, vision, and ML venues (**CVPR**, **ICCV**, **ECCV**, **ICML**, **NeurIPS**, **ICLR**, **AAAI**, **IJCAI** — 2026 7th-edition CCF-A main tracks). Click **＋** anytime to add or edit your own conferences.
+- **Built-in CCFDDL catalog browser.** First launch includes a starter AI/CV/ML catalog, and clicking **＋** (or **Settings → Filter & Manage Conferences**) opens an inline browser right inside the menu bar popover covering all **380+ CCFDDL conferences** across 10 CS domains. Search by abbreviation or name, filter by CCF rank (`A / B / C`) or research area, and follow/unfollow any venue in one click — or click **Manual New** for custom workshops and journals not listed in CCFDDL (website URL and domain field are both optional).
 
 ### Automatic CCFDDL sync
 
-DeadLine reads the public [CCFDDL conference feed](https://ccfddl.com/conference/initial.json) directly from the running Mac app on launch, on wake, and periodically in the background. After a successful sync it reuses the cached copy for 24 hours; open Settings anytime to trigger an immediate refresh and inspect sync status.
+DeadLine reads the public [CCFDDL conference feed](https://ccfddl.com/conference/initial.json) directly from the running Mac app on launch, on wake, and periodically in the background (caching the directory locally for fast offline browsing). After a successful sync it reuses the cached dates for 24 hours; open Settings anytime to trigger an immediate refresh and inspect sync status.
 
-- **Targeted matching.** Only updates venue abbreviations already in your catalog (case-insensitive; skips `ACL` due to rolling ARR cycles) and can append newer editions once an unambiguous future cutoff is published.
-- **Conservative merging.** Ignores `TBD` entries and ambiguous multi-round timelines, preserves local notes and supplementary deadlines, and guards against overwriting freshly synced dates if an edit sheet is already open.
+- **Targeted matching.** Syncs every venue you follow (case-insensitive) and can append newer editions once a future cutoff is published.
+- **Smart, conservative merging.** Automatically picks the next upcoming round for multi-round venues (preserving round notes in tooltips), ignores `TBD` entries, keeps local notes and supplementary deadlines intact, and guards against overwriting freshly synced dates while an editor is open.
 
 ## Subscription renewals
 
