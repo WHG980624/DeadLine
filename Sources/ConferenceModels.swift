@@ -32,6 +32,7 @@ struct Conference: Codable, Identifiable, Hashable {
         var edited = self
         if draft.name != original.name { edited.name = draft.name }
         if draft.year != original.year { edited.year = draft.year }
+        if draft.field != original.field { edited.field = draft.field }
         if draft.source != original.source { edited.source = draft.source }
         if draft.meeting != original.meeting { edited.meeting = draft.meeting }
         if draft.note != original.note { edited.note = draft.note }
@@ -49,13 +50,14 @@ struct Conference: Codable, Identifiable, Hashable {
 struct Catalog: Codable {
     var version: Int; var verifiedOn: String; var rankingSource: String; var rankingEdition: String?; var conferences: [Conference]
     func validate() throws {
-        guard version == 1, conferences.count <= 100,
+        guard version == 1, conferences.count <= 200,
               Set(conferences.map(\.id)).count == conferences.count,
               dateOnlyIsValid(verifiedOn) else { throw DataError.invalid("会议文件格式或核验日期不正确") }
         var ids = Set<String>()
         for c in conferences {
-            guard !c.id.isEmpty, !c.name.isEmpty, c.name.count <= 80, c.year >= 2026, c.year <= 2100,
-                  URL(string:c.source)?.scheme == "https", URL(string:c.source)?.host != nil,
+            let validSource = c.source.isEmpty || (URL(string: c.source)?.scheme == "https" && URL(string: c.source)?.host != nil)
+            guard !c.id.isEmpty, !c.name.isEmpty, c.name.count <= 80, c.year >= 2020, c.year <= 2100,
+                  validSource,
                   c.milestones.count <= 30 else { throw DataError.invalid("会议资料不完整：\(c.name)") }
             if let stages=c.submissionStages {
                 guard Set(stages.map(\.id)).count == stages.count else { throw DataError.invalid("投稿阶段 ID 重复") }
@@ -263,12 +265,20 @@ static func exportICS(_ items:[DeadlineItem], now:Date) -> String {
 enum CCFDDL {
   static let endpoint = URL(string: "https://ccfddl.com/conference/initial.json")!
 
-  struct Feed: Decodable { let conferences: [Series] }
-  struct Series: Decodable {
+  struct Rank: Codable, Hashable {
+    let ccf: String?
+    let core: String?
+    let thcpl: String?
+  }
+  struct Feed: Codable { let conferences: [Series] }
+  struct Series: Codable, Hashable {
     let title: String
+    let description: String?
+    let sub: String?
+    let rank: Rank?
     let confs: [Edition]
   }
-  struct Edition: Decodable {
+  struct Edition: Codable, Hashable {
     let year: Int
     let link: String?
     let timezone: String?
@@ -276,10 +286,59 @@ enum CCFDDL {
     let place: String?
     let timeline: [Timeline]
   }
-  struct Timeline: Decodable {
+  struct Timeline: Codable, Hashable {
     let abstract_deadline: String?
     let deadline: String?
+    let comment: String?
   }
+
+  struct DomainInfo: Identifiable, Hashable {
+    let code: String
+    let shortTitle: String
+    let fullTitle: String
+    var id: String { code }
+  }
+
+  static let domains: [DomainInfo] = [
+    .init(code: "AI", shortTitle: "AI", fullTitle: "人工智能"),
+    .init(code: "DS", shortTitle: "体系结构", fullTitle: "体系结构"),
+    .init(code: "NW", shortTitle: "网络", fullTitle: "计算机网络"),
+    .init(code: "SC", shortTitle: "安全", fullTitle: "网络与安全"),
+    .init(code: "SE", shortTitle: "软工", fullTitle: "软件工程"),
+    .init(code: "DB", shortTitle: "数据库", fullTitle: "数据库 / 挖掘"),
+    .init(code: "CT", shortTitle: "理论", fullTitle: "计算理论"),
+    .init(code: "CG", shortTitle: "图形", fullTitle: "图形 / 多媒体"),
+    .init(code: "HI", shortTitle: "交互", fullTitle: "人机交互"),
+    .init(code: "MX", shortTitle: "交叉", fullTitle: "交叉 / 综合")
+  ]
+
+  static func domainFullTitle(_ code: String?) -> String {
+    guard let code = code?.uppercased() else { return "" }
+    return domains.first(where: { $0.code == code })?.fullTitle ?? code
+  }
+
+  static func domainShortTitle(_ code: String?) -> String {
+    guard let code = code?.uppercased() else { return "" }
+    return domains.first(where: { $0.code == code })?.shortTitle ?? code
+  }
+
+  static func seriesKey(_ title: String) -> String {
+    title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+  }
+
+  struct DirectoryItem: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let description: String
+    let sub: String
+    let fieldName: String
+    let shortFieldName: String
+    let ccfRank: String
+    let nextDeadline: Date?
+    let nextYear: Int?
+    let series: Series
+  }
+
   private enum Stage: String, CaseIterable {
     case paper, abstract
     var title: String { self == .paper ? "全文截稿" : "摘要 / 注册" }
@@ -289,7 +348,7 @@ enum CCFDDL {
     let original: String
   }
 
-  static func download() async throws -> Feed {
+  static func downloadWithRawData() async throws -> (Feed, Data) {
     var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     request.httpShouldHandleCookies = false
@@ -300,36 +359,147 @@ enum CCFDDL {
     }
     let feed = try JSONDecoder().decode(Feed.self, from: data)
     guard !feed.conferences.isEmpty else { throw AppError.invalid("CCFDDL 会议资料为空") }
-    return feed
+    return (feed, data)
+  }
+
+  static func download() async throws -> Feed {
+    try await downloadWithRawData().0
+  }
+
+  static func directoryItems(from feed: Feed, now: Date) -> [DirectoryItem] {
+    var seen = Set<String>()
+    var items: [DirectoryItem] = []
+    for series in feed.conferences {
+      let key = seriesKey(series.title)
+      guard !key.isEmpty, seen.insert(key).inserted else { continue }
+      let sub = (series.sub ?? "").uppercased()
+      let ccf = (series.rank?.ccf ?? "N").uppercased()
+      var bestFuture: (date: Date, year: Int)?
+      var latestYear: Int?
+      for edition in series.confs {
+        if latestYear == nil || edition.year > latestYear! { latestYear = edition.year }
+        let dates = deadlines(for: edition, now: now)
+        let futureDates = dates.values.map(\.date).filter { $0 > now }
+        if let earliest = futureDates.min() {
+          if bestFuture == nil || earliest < bestFuture!.date {
+            bestFuture = (earliest, edition.year)
+          }
+        }
+      }
+      items.append(DirectoryItem(
+        id: key,
+        title: series.title,
+        description: series.description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+        sub: sub,
+        fieldName: domainFullTitle(sub),
+        shortFieldName: domainShortTitle(sub),
+        ccfRank: ["A", "B", "C"].contains(ccf) ? ccf : "N",
+        nextDeadline: bestFuture?.date,
+        nextYear: bestFuture?.year ?? latestYear,
+        series: series
+      ))
+    }
+    func rankOrder(_ rank: String) -> Int {
+      switch rank { case "A": return 0; case "B": return 1; case "C": return 2; default: return 3 }
+    }
+    return items.sorted { left, right in
+      if (left.nextDeadline != nil) != (right.nextDeadline != nil) { return left.nextDeadline != nil }
+      if let ld = left.nextDeadline, let rd = right.nextDeadline, ld != rd { return ld < rd }
+      let lr = rankOrder(left.ccfRank), rr = rankOrder(right.ccfRank)
+      if lr != rr { return lr < rr }
+      return left.title.localizedCaseInsensitiveCompare(right.title) == .orderedAscending
+    }
+  }
+
+  static func makeConference(from series: Series, now: Date, existingIDs: Set<String> = []) -> Shixu.Conference {
+    let key = seriesKey(series.title)
+    var chosenEdition: Edition?
+    var chosenDates: [Stage: Deadline] = [:]
+    var bestFutureDate: Date?
+
+    for edition in series.confs.sorted(by: { $0.year < $1.year }) where (2020...2100).contains(edition.year) {
+      let dates = deadlines(for: edition, now: now)
+      if let future = dates.values.map(\.date).filter({ $0 > now }).min() {
+        if bestFutureDate == nil || future < bestFutureDate! {
+          bestFutureDate = future
+          chosenEdition = edition
+          chosenDates = dates
+        }
+      }
+    }
+    if chosenEdition == nil {
+      chosenEdition = series.confs
+        .filter { (2020...2100).contains($0.year) }
+        .max(by: { $0.year < $1.year })
+      if let edition = chosenEdition {
+        chosenDates = deadlines(for: edition, now: now)
+      }
+    }
+
+    let currentYear = Calendar(identifier: .gregorian).component(.year, from: now)
+    let year = chosenEdition?.year ?? max(2026, currentYear)
+    let slug = key.map { ($0.isLetter || $0.isNumber) ? String($0) : "-" }.joined()
+    var baseID = "ccfddl-\(slug)-\(year)"
+    var suffix = 2
+    while existingIDs.contains(baseID) {
+      baseID = "ccfddl-\(slug)-\(year)-\(suffix)"
+      suffix += 1
+    }
+
+    let source = chosenEdition?.link.flatMap(URL.init(string:)).flatMap { url in
+      url.scheme == "https" && url.host != nil && url.user == nil ? url.absoluteString : nil
+    } ?? ""
+    let meeting = [chosenEdition?.date, chosenEdition?.place]
+      .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+      .joined(separator: " · ")
+    let desc = series.description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let note = desc.isEmpty ? "截稿日期来自 CCFDDL。" : desc
+    var conference = Shixu.Conference(
+      id: baseID,
+      name: series.title,
+      year: year,
+      field: domainFullTitle(series.sub),
+      meeting: meeting,
+      source: source,
+      note: note,
+      milestones: []
+    )
+    if !chosenDates.isEmpty {
+      apply(chosenDates, to: &conference)
+    }
+    conference.submissionStages = Shixu.resolvedSubmissionStages(conference)
+    return conference
   }
 
   static func merge(_ feed: Feed, into catalog: Shixu.Catalog, now: Date) throws -> Shixu.Catalog {
-    func key(_ title: String) -> String { title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-    let tracked = Dictionary(grouping: catalog.conferences) { key($0.name) }
-    let remote = Dictionary(grouping: feed.conferences) { key($0.title) }
+    let tracked = Dictionary(grouping: catalog.conferences) { seriesKey($0.name) }
+    let remote = Dictionary(grouping: feed.conferences) { seriesKey($0.title) }
     var result = catalog
-    for name in tracked.keys.sorted() where name != "acl" {
+    for name in tracked.keys.sorted() {
       guard let latest = tracked[name]?.max(by: { $0.year < $1.year }),
             let series = remote[name], series.count == 1 else { continue }
       let editions = Dictionary(grouping: series[0].confs, by: \.year)
       for year in editions.keys.sorted() {
-        guard (2026...2100).contains(year), let rows = editions[year], rows.count == 1 else { continue }
+        guard (2020...2100).contains(year), let rows = editions[year], rows.count == 1 else { continue }
         let edition = rows[0]
-        let dates = deadlines(for: edition)
+        let dates = deadlines(for: edition, now: now)
         guard !dates.isEmpty else { continue }
         let existing = result.conferences.indices.filter {
-          key(result.conferences[$0].name) == name && result.conferences[$0].year == year
+          seriesKey(result.conferences[$0].name) == name && result.conferences[$0].year == year
         }
         if existing.count == 1 {
           apply(dates, to: &result.conferences[existing[0]])
-        } else if existing.isEmpty, year > latest.year, result.conferences.count < 100,
+        } else if existing.isEmpty, year > latest.year, result.conferences.count < 200,
                   dates.values.contains(where: { $0.date > now }) {
           let source = edition.link.flatMap(URL.init(string:)).flatMap { url in
             url.scheme == "https" && url.host != nil && url.user == nil ? url.absoluteString : nil
-          } ?? "https://ccfddl.com/"
+          } ?? ""
           let meeting = [edition.date, edition.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-          var conference = Shixu.Conference(id: "ccfddl-\(name)-\(year)", name: latest.name, year: year,
-            field: latest.field, meeting: meeting, source: source, note: "截稿日期来自 CCFDDL。", milestones: [])
+          let field = latest.field.isEmpty ? domainFullTitle(series[0].sub) : latest.field
+          let slug = name.map { ($0.isLetter || $0.isNumber) ? String($0) : "-" }.joined()
+          var conference = Shixu.Conference(id: "ccfddl-\(slug)-\(year)", name: latest.name, year: year,
+            field: field, meeting: meeting, source: source, note: "截稿日期来自 CCFDDL。", milestones: [])
           apply(dates, to: &conference)
           result.conferences.append(conference)
         }
@@ -339,7 +509,7 @@ enum CCFDDL {
     return result
   }
 
-  private static func deadlines(for edition: Edition) -> [Stage: Deadline] {
+  private static func deadlines(for edition: Edition, now: Date) -> [Stage: Deadline] {
     guard let label = edition.timezone?.trimmingCharacters(in: .whitespacesAndNewlines),
           let zone = timeZone(label) else { return [:] }
     let formatter = DateFormatter()
@@ -348,21 +518,39 @@ enum CCFDDL {
     formatter.timeZone = zone
     formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
     formatter.isLenient = false
-    var dates: [Stage: Deadline] = [:]
-    for stage in Stage.allCases {
-      var candidates: [Date: String] = [:]
-      for timeline in edition.timeline {
-        guard let raw = (stage == .paper ? timeline.deadline : timeline.abstract_deadline)?
-          .trimmingCharacters(in: .whitespacesAndNewlines),
-          let date = formatter.date(from: raw), formatter.string(from: date) == raw else { continue }
-        candidates[date] = raw
-      }
-      // Multiple submission rounds with different times are ambiguous for a single main-track row.
-      if candidates.count == 1, let (date, raw) = candidates.first {
-        dates[stage] = Deadline(date: date, original: "\(raw) \(label) · CCFDDL")
-      }
+
+    func parse(_ rawOpt: String?, comment: String?) -> Deadline? {
+      guard let raw = rawOpt?.trimmingCharacters(in: .whitespacesAndNewlines),
+            let date = formatter.date(from: raw), formatter.string(from: date) == raw else { return nil }
+      let trimmedComment = comment?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let orig = trimmedComment.isEmpty ? "\(raw) \(label) · CCFDDL" : "\(raw) \(label) · \(trimmedComment) · CCFDDL"
+      return Deadline(date: date, original: orig)
     }
-    return dates
+
+    var rows: [[Stage: Deadline]] = []
+    for timeline in edition.timeline {
+      var row: [Stage: Deadline] = [:]
+      if let paper = parse(timeline.deadline, comment: timeline.comment) { row[.paper] = paper }
+      if let abs = parse(timeline.abstract_deadline, comment: timeline.comment) { row[.abstract] = abs }
+      if !row.isEmpty { rows.append(row) }
+    }
+    guard !rows.isEmpty else { return [:] }
+    if rows.count == 1 { return rows[0] }
+
+    // For multi-round / multi-track editions, pick the round with the earliest upcoming cutoff;
+    // if all rounds have passed, pick the most recent round.
+    let futureRows = rows.compactMap { row -> (Date, [Stage: Deadline])? in
+      guard let earliest = row.values.map(\.date).filter({ $0 > now }).min() else { return nil }
+      return (earliest, row)
+    }
+    if let best = futureRows.min(by: { $0.0 < $1.0 }) {
+      return best.1
+    }
+    return rows.max { left, right in
+      let ld = left.values.map(\.date).max() ?? .distantPast
+      let rd = right.values.map(\.date).max() ?? .distantPast
+      return ld < rd
+    } ?? [:]
   }
 
   private static func timeZone(_ label: String) -> TimeZone? {

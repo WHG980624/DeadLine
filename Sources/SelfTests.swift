@@ -29,6 +29,7 @@ enum SelfTests {
     let roundtrip=try JSONCodec.decoder.decode(ReminderData.self,from:JSONCodec.encoder.encode(d));try roundtrip.validate()
     try check(roundtrip.subscriptions==d.subscriptions && roundtrip.muted==d.muted,"数据存储往返一致")
     try testCCFDDL(check)
+    try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
   }
 
@@ -78,9 +79,9 @@ enum SelfTests {
     try check(included?.milestones.first?.date == date("2028-07-01T21:00:00Z") &&
               merged.conferences.first { $0.name == "IJCAI" }?.milestones.first?.date == date("2027-01-10T17:30:00Z"),
               "同步 ECCV、IJCAI；PT 按夏令时转换，支持半小时偏移")
-    try check(merged.conferences.filter { $0.name == "ACL" } == [acl] &&
+    try check(merged.conferences.first { $0.id == acl.id }?.milestones.first?.date == date("2027-01-01T12:00:00Z") &&
               !merged.conferences.contains { $0.name == "SIGIR" } && merged.conferences.contains(pending),
-              "排除 ACL 和未关注会议，TBD 不抹掉现有记录")
+              "同步已关注的 ACL 并排除未关注会议，TBD 不抹掉现有记录")
     try check(try CCFDDL.merge(feed, into: merged, now: now).conferences == merged.conferences,
               "重复同步不会新增重复会议或节点")
     let before = ReminderData(catalog: catalog, subscriptions: [])
@@ -89,7 +90,7 @@ enum SelfTests {
     let newEvent = ReminderPlanner.ready(after, now: now, awake: true).first { $0.id.hasPrefix("shixu-awake-deadline.paper.") }
     try check(oldEvent?.deadline == date("2026-12-11T11:59:59Z") && newEvent?.deadline == date("2026-12-14T11:59:59Z") &&
               oldEvent?.id != newEvent?.id, "来源延期后按新截稿时间计算提醒")
-    try check(ReminderPlanner.firstPublication(catalog, merged, now: now) == ["IJCAI-2027", "ccfddl-eccv-2028"] &&
+    try check(ReminderPlanner.firstPublication(catalog, merged, now: now) == ["IJCAI-2027", "ccfddl-eccv-2028", "ACL-2027", "ccfddl-acl-2028"] &&
               ReminderPlanner.firstPublication(merged, merged, now: now).isEmpty,
               "只标记待公布变有具体日期或新一届，不重复宣布延期或重复同步")
 
@@ -155,6 +156,59 @@ enum SelfTests {
                 cutoffNotices.first?.deadline == date("2028-07-08T12:00:00Z"),
                 "\(title) 关联到原有全文节点，只保留一组提醒")
     }
+  }
+
+  private static func testDirectoryAndCustomConferences(_ check: (Bool, String) throws -> Void) throws {
+    func date(_ text: String) -> Date { Shixu.parseDate(text)! }
+    let now = date("2026-12-01T00:00:00Z")
+
+    // Optional URL and editable field
+    let noURL = Shixu.Conference(id: "custom-1", name: "MyWorkshop", year: 2027, field: "软件工程", meeting: "", source: "", note: "", milestones: [])
+    let validCatalog = Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: [noURL])
+    try validCatalog.validate()
+    try check(true, "手动添加会议允许留空官网链接")
+
+    let httpOnly = Shixu.Conference(id: "custom-2", name: "BadURL", year: 2027, field: "", meeting: "", source: "http://example.com", note: "", milestones: [])
+    let badCatalog = Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: [httpOnly])
+    try check((try? badCatalog.validate()) == nil, "非 HTTPS 官网链接仍被校验拦截")
+
+    var fieldDraft = noURL
+    fieldDraft.field = "计算机网络"
+    let fieldEdited = try noURL.applyingEdits(fieldDraft, from: noURL)
+    try check(fieldEdited.field == "计算机网络", "编辑会议可保存自定义研究领域")
+
+    // CCFDDL directory listing + multi-round selection + conference creation
+    let dirJSON = """
+      {"conferences":[
+        {"title":"SIGCOMM","description":"ACM SIGCOMM Conference","sub":"NW","rank":{"ccf":"A"},
+         "confs":[{"year":2027,"timezone":"AoE","link":"http://insecure.example.com","date":"August 2027","place":"Sydney",
+                   "timeline":[{"abstract_deadline":"2027-01-20 23:59:59","deadline":"2027-01-27 23:59:59"}]}]},
+        {"title":"OOPSLA","description":"Object-Oriented Programming","sub":"SE","rank":{"ccf":"A"},
+         "confs":[{"year":2027,"timezone":"UTC","link":"https://2027.splashcon.org/",
+                   "timeline":[
+                     {"deadline":"2026-10-15 23:59:59","comment":"Round 1"},
+                     {"deadline":"2027-04-01 23:59:59","comment":"Round 2"},
+                     {"deadline":"2027-07-01 23:59:59","comment":"Round 3"}
+                   ]}]}
+      ]}
+      """
+    let feed = try JSONDecoder().decode(CCFDDL.Feed.self, from: Data(dirJSON.utf8))
+    let items = CCFDDL.directoryItems(from: feed, now: now)
+    try check(items.count == 2 && items[0].title == "SIGCOMM" && items[0].fieldName == "计算机网络" && items[0].ccfRank == "A",
+              "CCFDDL 目录解析方向与等级并按最近截稿排序")
+
+    let sigcomm = CCFDDL.makeConference(from: items[0].series, now: now)
+    try check(sigcomm.field == "计算机网络" && sigcomm.source == "" && sigcomm.milestones.count == 2,
+              "从目录关注会议自动带入中文领域与双阶段截稿，非 HTTPS 链接安全置空")
+
+    let oopsla = CCFDDL.makeConference(from: items[1].series, now: now)
+    try check(oopsla.milestones.first?.date == date("2027-04-01T23:59:59Z") &&
+              oopsla.milestones.first?.original.contains("Round 2") == true,
+              "多轮次会议自动选择最近的未来一轮并保留轮次说明")
+
+    let dirCatalog = Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: [sigcomm, oopsla])
+    try dirCatalog.validate()
+    try check(true, "从 CCFDDL 目录导入的会议通过完整数据校验")
   }
 
   private static func testAwakeReminders(_ check: (Bool, String) throws -> Void) throws {

@@ -9,6 +9,7 @@
 *.p12
 state.json
 menu-bar-status.json
+ccfddl-cache.json
 ShixuReminders/
 *资料.json
 *.ics

@@ -157,7 +157,8 @@ struct ConferenceEditor: View {
           TextField("会议名称", text: $draft.name, prompt: Text("例如 CVPR"))
           TextField("年份", text: yearBinding, prompt: Text("2027"))
             .monospacedDigit()
-          TextField("官方页面", text: $draft.source, prompt: Text("https://"))
+          TextField("研究领域", text: $draft.field, prompt: Text("可选，例如计算机视觉"))
+          TextField("官方页面", text: $draft.source, prompt: Text("https://（可选）"))
           TextField("会期与地点", text: $draft.meeting, prompt: Text("可选"))
         }
 
@@ -334,12 +335,12 @@ struct ConferenceEditor: View {
     )
   }
 
-  func conference(store: ReminderStore, item: Shixu.Conference?) {
+  func conference(store: ReminderStore, item: Shixu.Conference?, initialName: String = "") {
     let value = item ?? Shixu.Conference(
       id: "custom-" + UUID().uuidString,
-      name: "",
+      name: initialName,
       year: Calendar.current.component(.year, from: Date()),
-      field: "人工智能",
+      field: "",
       meeting: "",
       source: "",
       note: "",

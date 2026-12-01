@@ -308,28 +308,33 @@ struct RootView: View {
         .padding(.bottom, 8)
       }
 
-      // Scrollable Dashboard / Settings Body
-      ScrollView {
-        VStack(alignment: .leading, spacing: Palette.Spacing.xxl) {
-          if store.section == 0 {
-            conferences
-          } else if store.section == 1 {
-            subscriptions
-          } else {
-            settings
+      // Scrollable Dashboard / Settings / Directory Body
+      if store.section == 3 {
+        ConferenceCatalogView(store: store)
+          .frame(height: compact ? 440 : 520)
+      } else {
+        ScrollView {
+          VStack(alignment: .leading, spacing: Palette.Spacing.xxl) {
+            if store.section == 0 {
+              conferences
+            } else if store.section == 1 {
+              subscriptions
+            } else {
+              settings
+            }
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 6)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .onGeometryChange(for: CGFloat.self) { p in p.size.height } action: { height in
+            if height > 0, abs(measuredHeight - height) > 0.5 {
+              measuredHeight = height
+            }
           }
         }
-        .padding(.horizontal, Palette.Spacing.xl)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { p in p.size.height } action: { height in
-          if height > 0, abs(measuredHeight - height) > 0.5 {
-            measuredHeight = height
-          }
-        }
+        .scrollIndicators(.hidden)
+        .frame(height: min(max(measuredHeight, 100), compact ? 440 : 520))
       }
-      .scrollIndicators(.hidden)
-      .frame(height: min(max(measuredHeight, 100), compact ? 440 : 520))
 
       // Footer
       VStack(spacing: 0) {
@@ -361,10 +366,13 @@ struct RootView: View {
             if store.section < 2 {
               CircleIconButton(
                 symbol: "plus",
-                title: store.section == 0 ? "添加会议" : "添加订阅"
+                title: store.section == 0 ? "筛选并添加会议" : "添加订阅"
               ) {
                 if store.section == 0 {
-                  EditorPresenter.shared.conference(store: store, item: nil)
+                  withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+                    previousSection = 0
+                    store.section = 3
+                  }
                 } else {
                   EditorPresenter.shared.subscription(store: store, item: nil)
                 }
@@ -377,9 +385,9 @@ struct RootView: View {
             ) {
               withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
                 if store.section == 2 {
-                  store.section = previousSection
+                  store.section = previousSection < 2 ? previousSection : 0
                 } else {
-                  previousSection = store.section
+                  previousSection = store.section < 2 ? store.section : 0
                   store.section = 2
                 }
               }
@@ -419,6 +427,45 @@ struct RootView: View {
         ],
         selection: $store.section
       )
+    } else if store.section == 3 {
+      ZStack {
+        Text("会议目录")
+          .font(.system(size: 13.5, weight: .semibold))
+        HStack {
+          Button {
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+              store.section = previousSection == 2 ? 2 : 0
+            }
+          } label: {
+            Image(systemName: "chevron.backward")
+              .font(.system(size: 14, weight: .semibold))
+              .foregroundStyle(Palette.accent)
+              .frame(width: 28, height: 28)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .help("返回")
+          .accessibilityLabel("返回")
+          Spacer()
+          Button {
+            EditorPresenter.shared.conference(store: store, item: nil)
+          } label: {
+            HStack(spacing: 3) {
+              Image(systemName: "square.and.pencil")
+                .font(.system(size: 10, weight: .semibold))
+              Text("手动新建")
+                .font(.system(size: 11, weight: .medium))
+            }
+            .foregroundStyle(Palette.accent)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Palette.accent.opacity(0.12), in: Capsule())
+          }
+          .buttonStyle(.plain)
+          .help("手动添加 CCFDDL 未收录的会议")
+        }
+      }
+      .frame(height: 28)
     } else {
       ZStack {
         Text("设置")
@@ -426,7 +473,7 @@ struct RootView: View {
         HStack {
           Button {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-              store.section = previousSection
+              store.section = previousSection < 2 ? previousSection : 0
             }
           } label: {
             Image(systemName: "chevron.backward")
@@ -453,7 +500,7 @@ struct RootView: View {
       EmptySectionCard(
         icon: "calendar.badge.plus",
         title: "还没有会议",
-        subtitle: "点击右下角 + 添加学术会议截止日期"
+        subtitle: "点击右下角 + 从 CCFDDL 目录筛选或手动添加"
       )
     } else {
       ForEach(Shixu.TimingGroup.allCases, id: \.rawValue) { group in
@@ -621,13 +668,28 @@ struct RootView: View {
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
 
-        SettingsActionRow(title: "立即同步 CCFDDL", symbol: "arrow.clockwise", trailingText: store.ccfddlStatus) {
-          Task { await store.refreshConferenceFeed(force: true) }
+        VStack(spacing: 0) {
+          SettingsActionRow(
+            title: "筛选与管理会议",
+            symbol: "line.3.horizontal.decrease.circle",
+            trailingText: "已关注 \(store.trackedSeriesKeys.count) 个"
+          ) {
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
+              previousSection = 2
+              store.section = 3
+            }
+          }
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          SettingsActionRow(title: "立即同步 CCFDDL", symbol: "arrow.clockwise", trailingText: store.ccfddlStatus) {
+            Task { await store.refreshConferenceFeed(force: true) }
+          }
+          .disabled(store.ccfddlSyncing || store.blocked)
         }
-        .disabled(store.ccfddlSyncing || store.blocked)
         .cardSurface()
 
-        Text("只同步关注的会议（不含 ACL） · 已截止会议保留 30 天")
+        Text("仅同步已关注的会议 · 已截止会议保留 30 天")
           .font(.system(size: 10.5))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
@@ -1002,7 +1064,7 @@ struct ConferenceRow: View {
           }
 
           HStack(spacing: 6) {
-            if let url = URL(string: item.conference.source) {
+            if !item.conference.source.isEmpty, let url = URL(string: item.conference.source) {
               Link(destination: url) {
                 HStack(spacing: 3) {
                   Text("官网")
@@ -1276,5 +1338,328 @@ struct SubscriptionRow: View {
     .padding(.vertical, 10)
     .background(hovering ? Palette.cardHover : Color.clear)
     .onHover { hovering = $0 }
+  }
+}
+
+// MARK: - Inline CCFDDL Conference Directory Browser
+
+private struct FilterChip: View {
+  let title: String
+  let selected: Bool
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    Button(action: action) {
+      Text(title)
+        .font(.system(size: 11, weight: selected ? .semibold : .regular))
+        .foregroundStyle(selected ? AnyShapeStyle(Palette.accentText) : (hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)))
+        .lineLimit(1)
+        .padding(.horizontal, 8.5)
+        .padding(.vertical, 4)
+        .background(
+          selected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(hovering ? Palette.controlHover : Palette.controlFill),
+          in: Capsule()
+        )
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .onHover { hovering = $0 }
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+struct ConferenceCatalogView: View {
+  @Bindable var store: ReminderStore
+  @State private var query = ""
+  @State private var selectedRank = "ALL"
+  @State private var selectedSub = "ALL"
+  @State private var allItems: [CCFDDL.DirectoryItem] = []
+
+  private var trimmedQuery: String {
+    query.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  private var filteredItems: [CCFDDL.DirectoryItem] {
+    let q = trimmedQuery.lowercased()
+    let tracked = store.trackedSeriesKeys
+    return allItems.filter { item in
+      if selectedRank == "TRACKED" {
+        if !tracked.contains(item.id) { return false }
+      } else if selectedRank != "ALL" && item.ccfRank != selectedRank {
+        return false
+      }
+      if selectedSub != "ALL" && item.sub != selectedSub {
+        return false
+      }
+      if !q.isEmpty {
+        let hit = item.title.lowercased().contains(q)
+          || item.description.lowercased().contains(q)
+          || item.fieldName.lowercased().contains(q)
+          || item.shortFieldName.lowercased().contains(q)
+          || item.sub.lowercased().contains(q)
+        if !hit { return false }
+      }
+      return true
+    }
+  }
+
+  private func rebuildItems() {
+    guard let feed = store.ccfddlFeed else {
+      allItems = []
+      return
+    }
+    allItems = CCFDDL.directoryItems(from: feed, now: store.now)
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Palette.Spacing.m) {
+      // Search field
+      HStack(spacing: 6) {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 11.5, weight: .medium))
+          .foregroundStyle(.secondary)
+        TextField("搜索会议简称、全称或方向…", text: $query)
+          .textFieldStyle(.plain)
+          .font(.system(size: 12))
+        if !query.isEmpty {
+          Button { query = "" } label: {
+            Image(systemName: "xmark.circle.fill")
+              .font(.system(size: 11.5))
+              .foregroundStyle(.tertiary)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("清除搜索")
+        }
+      }
+      .padding(.horizontal, 9)
+      .padding(.vertical, 6)
+      .background(Palette.controlFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+          .strokeBorder(Palette.hairline, lineWidth: 0.5)
+      )
+
+      // CCF Rank & Watchlist filter row
+      HStack(spacing: 5) {
+        FilterChip(title: "全部", selected: selectedRank == "ALL") { selectedRank = "ALL" }
+        FilterChip(title: "CCF A", selected: selectedRank == "A") { selectedRank = "A" }
+        FilterChip(title: "CCF B", selected: selectedRank == "B") { selectedRank = "B" }
+        FilterChip(title: "CCF C", selected: selectedRank == "C") { selectedRank = "C" }
+        Spacer(minLength: 2)
+        FilterChip(title: "已关注", selected: selectedRank == "TRACKED") { selectedRank = "TRACKED" }
+      }
+
+      // Research domain horizontal chips
+      ScrollView(.horizontal) {
+        HStack(spacing: 5) {
+          FilterChip(title: "全部方向", selected: selectedSub == "ALL") { selectedSub = "ALL" }
+          ForEach(CCFDDL.domains) { domain in
+            FilterChip(title: domain.shortTitle, selected: selectedSub == domain.code) {
+              selectedSub = domain.code
+            }
+          }
+        }
+      }
+      .scrollIndicators(.hidden)
+
+      // Status strip
+      HStack(spacing: 6) {
+        Text("共 \(filteredItems.count) 个会议 · 已关注 \(store.trackedSeriesKeys.count) 个")
+          .font(.system(size: 10.5))
+          .foregroundStyle(.secondary)
+        Spacer()
+        Button {
+          Task {
+            await store.loadDirectory(force: true)
+            rebuildItems()
+          }
+        } label: {
+          HStack(spacing: 3) {
+            Image(systemName: "arrow.clockwise")
+              .font(.system(size: 9.5, weight: .semibold))
+            Text(store.directoryLoading ? "加载中…" : "刷新目录")
+              .font(.system(size: 10.5, weight: .medium))
+          }
+          .foregroundStyle(Palette.accent)
+        }
+        .buttonStyle(.plain)
+        .disabled(store.directoryLoading)
+      }
+      .padding(.horizontal, 2)
+
+      // Scrollable results list
+      if allItems.isEmpty && store.directoryLoading {
+        VStack(spacing: 8) {
+          ProgressView()
+            .controlSize(.small)
+          Text("正在加载 CCFDDL 会议目录…")
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cardSurface()
+      } else if allItems.isEmpty && store.directoryError != nil {
+        VStack(spacing: 8) {
+          Image(systemName: "wifi.exclamationmark")
+            .font(.system(size: 18, weight: .light))
+            .foregroundStyle(.secondary)
+          Text(store.directoryError ?? "未能加载目录")
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+          HStack(spacing: 8) {
+            Button("重试") {
+              Task {
+                await store.loadDirectory(force: true)
+                rebuildItems()
+              }
+            }
+            .buttonStyle(QuietButton())
+            Button("手动新建") {
+              EditorPresenter.shared.conference(store: store, item: nil, initialName: trimmedQuery)
+            }
+            .buttonStyle(QuietButton())
+          }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cardSurface()
+      } else if filteredItems.isEmpty {
+        VStack(spacing: 8) {
+          Image(systemName: "magnifyingglass")
+            .font(.system(size: 18, weight: .light))
+            .foregroundStyle(.secondary)
+          Text("没有匹配的会议")
+            .font(.system(size: 12.5, weight: .medium))
+          Text(trimmedQuery.isEmpty ? "试试切换 CCF 等级或研究方向" : "CCFDDL 未收录该名称，也可以手动新建")
+            .font(.system(size: 10.5))
+            .foregroundStyle(.secondary)
+          if !trimmedQuery.isEmpty {
+            Button("手动新建「\(trimmedQuery)」") {
+              EditorPresenter.shared.conference(store: store, item: nil, initialName: trimmedQuery)
+            }
+            .buttonStyle(QuietButton())
+          }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .cardSurface()
+      } else {
+        ScrollView {
+          LazyVStack(spacing: 0) {
+            ForEach(Array(filteredItems.enumerated()), id: \.element.id) { index, item in
+              DirectoryConferenceRow(
+                item: item,
+                tracked: store.isTracking(seriesKey: item.id),
+                onToggle: { store.toggleTracking(item.series) }
+              )
+              if index < filteredItems.count - 1 {
+                Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+              }
+            }
+          }
+        }
+        .scrollIndicators(.hidden)
+        .cardSurface()
+      }
+    }
+    .padding(.horizontal, Palette.Spacing.xl)
+    .padding(.vertical, 6)
+    .onAppear {
+      rebuildItems()
+    }
+    .task {
+      await store.loadDirectory()
+      rebuildItems()
+    }
+    .onChange(of: store.ccfddlFeed?.conferences.count) { _, _ in
+      rebuildItems()
+    }
+  }
+}
+
+private struct DirectoryConferenceRow: View {
+  let item: CCFDDL.DirectoryItem
+  let tracked: Bool
+  let onToggle: () -> Void
+  @State private var hoveringRow = false
+  @State private var hoveringAction = false
+
+  private var rankTint: Color? {
+    switch item.ccfRank {
+    case "A": return Palette.accent
+    case "B": return Palette.warning
+    default: return nil
+    }
+  }
+
+  private var deadlineHint: String {
+    guard let date = item.nextDeadline else { return "待公布" }
+    return Shixu.dateText(date, "MM.dd") + " 截稿"
+  }
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 8) {
+      VStack(alignment: .leading, spacing: 3.5) {
+        HStack(spacing: 5) {
+          Text(item.title)
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+
+          if item.ccfRank != "N" {
+            PlanBadge(text: "CCF \(item.ccfRank)", tint: rankTint)
+          }
+
+          if !item.shortFieldName.isEmpty {
+            PlanBadge(text: item.shortFieldName)
+          }
+        }
+
+        HStack(spacing: 6) {
+          Text(item.description.isEmpty ? item.fieldName : item.description)
+            .font(.system(size: 10.5))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+          Spacer(minLength: 4)
+          Text(deadlineHint)
+            .font(.system(size: 10, design: .monospaced))
+            .foregroundStyle(item.nextDeadline == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
+            .fixedSize()
+        }
+      }
+
+      Button(action: onToggle) {
+        HStack(spacing: 3) {
+          Image(systemName: tracked ? (hoveringAction ? "xmark" : "checkmark") : "plus")
+            .font(.system(size: 9, weight: .bold))
+          Text(tracked ? (hoveringAction ? "取消" : "已关注") : "关注")
+            .font(.system(size: 10.5, weight: .medium))
+        }
+        .foregroundStyle(
+          tracked
+            ? (hoveringAction ? AnyShapeStyle(Palette.danger) : AnyShapeStyle(Palette.accent))
+            : AnyShapeStyle(Palette.accentText)
+        )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4.5)
+        .background(
+          tracked
+            ? (hoveringAction ? Palette.danger.opacity(0.14) : Palette.accent.opacity(0.14))
+            : Palette.accent,
+          in: Capsule()
+        )
+        .fixedSize()
+      }
+      .buttonStyle(.plain)
+      .onHover { hoveringAction = $0 }
+      .accessibilityLabel(tracked ? "取消关注 \(item.title)" : "关注 \(item.title)")
+    }
+    .padding(.horizontal, Palette.Spacing.xl)
+    .padding(.vertical, 8.5)
+    .background(hoveringRow ? Palette.cardHover : Color.clear)
+    .onHover { hoveringRow = $0 }
   }
 }

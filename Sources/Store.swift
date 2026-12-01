@@ -44,6 +44,7 @@ struct ReminderData: Codable {
 @MainActor @Observable final class ReminderStore {
   nonisolated static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ShixuReminders")
   let file: URL
+  let feedCacheFile: URL
   var data: ReminderData
   var error: String?
   var blocked = false
@@ -51,6 +52,9 @@ struct ReminderData: Codable {
   var section = 0
   var notificationText = "正在核对提醒"
   var notificationAllowed = false
+  var ccfddlFeed: CCFDDL.Feed?
+  private(set) var directoryLoading = false
+  var directoryError: String?
   private var syncing = false
   private var resync = false
   private var requestNotificationPermission = false
@@ -62,7 +66,13 @@ struct ReminderData: Codable {
   var onChange: (() -> Void)?
   init(root: URL = directory) {
     file = root.appendingPathComponent("state.json")
+    feedCacheFile = root.appendingPathComponent("ccfddl-cache.json")
     data = ReminderData(catalog: .init(version: 1, verifiedOn: "2026-11-23", rankingSource: "", conferences: []), subscriptions: [])
+    if let cached = try? Data(contentsOf: feedCacheFile),
+       let decoded = try? JSONDecoder().decode(CCFDDL.Feed.self, from: cached),
+       !decoded.conferences.isEmpty {
+      ccfddlFeed = decoded
+    }
     do {
       if FileManager.default.fileExists(atPath: file.path) {
         data = try JSONCodec.decoder.decode(ReminderData.self, from: Data(contentsOf: file))
@@ -101,6 +111,41 @@ struct ReminderData: Codable {
     guard let last = data.ccfddlLastSync else { return "尚未同步" }
     return "上次 " + Shixu.dateText(last)
   }
+  func loadDirectory(force: Bool = false) async {
+    guard !directoryLoading else { return }
+    if !force && ccfddlFeed != nil { return }
+    directoryLoading = true
+    directoryError = nil
+    defer { directoryLoading = false }
+    do {
+      let (feed, raw) = try await CCFDDL.downloadWithRawData()
+      try? FileManager.default.createDirectory(at: feedCacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try? raw.write(to: feedCacheFile, options: .atomic)
+      ccfddlFeed = feed
+    } catch {
+      directoryError = error.localizedDescription
+    }
+  }
+  var trackedSeriesKeys: Set<String> {
+    Set(data.catalog.conferences.map { CCFDDL.seriesKey($0.name) })
+  }
+  func isTracking(seriesKey: String) -> Bool {
+    trackedSeriesKeys.contains(seriesKey)
+  }
+  func toggleTracking(_ series: CCFDDL.Series) {
+    let key = CCFDDL.seriesKey(series.title)
+    update { d in
+      let matchingIDs = Set(d.catalog.conferences.filter { CCFDDL.seriesKey($0.name) == key }.map(\.id))
+      if !matchingIDs.isEmpty {
+        d.catalog.conferences.removeAll { matchingIDs.contains($0.id) }
+        d.muted.subtract(matchingIDs)
+      } else {
+        let existingIDs = Set(d.catalog.conferences.map(\.id))
+        let added = CCFDDL.makeConference(from: series, now: Date(), existingIDs: existingIDs)
+        d.catalog.conferences.append(added)
+      }
+    }
+  }
   func refreshConferenceFeed(force: Bool = false) async {
     guard !blocked, !ccfddlSyncing else { return }
     let started = Date()
@@ -112,7 +157,10 @@ struct ReminderData: Codable {
     ccfddlSyncing = true
     defer { ccfddlSyncing = false }
     do {
-      let feed = try await CCFDDL.download()
+      let (feed, raw) = try await CCFDDL.downloadWithRawData()
+      try? raw.write(to: feedCacheFile, options: .atomic)
+      ccfddlFeed = feed
+      directoryError = nil
       let checked = Date()
       var draft = data
       let merged = try CCFDDL.merge(feed, into: draft.catalog, now: checked)
