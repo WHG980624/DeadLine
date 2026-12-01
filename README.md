@@ -18,9 +18,11 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="46%" alt="DeadLine Conferences panel showing upcoming CVPR, IJCAI, and ICML submission countdowns and progress bars">
-  &nbsp;&nbsp;
-  <img src="assets/readme/subscriptions.png" width="46%" alt="DeadLine Subscriptions panel showing per-currency monthly spending and due-date renewal confirmation">
+  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine Conferences panel showing upcoming CVPR, IJCAI, and ICML submission countdowns and progress bars">
+  &nbsp;
+  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine inline CCFDDL conference directory with search, CCF A/B/C rank filters, domain chips, and one-click follow toggles">
+  &nbsp;
+  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine Subscriptions panel showing per-currency monthly spending and due-date renewal confirmation">
 </p>
 
 <p align="center">
