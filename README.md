@@ -9,11 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start"><strong>Quick Start</strong></a> ·
+  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><strong>Download for macOS</strong></a> ·
   <a href="#conference-deadlines">Conferences</a> ·
   <a href="#subscription-renewals">Subscriptions</a> ·
   <a href="#smart-reminders">Reminders</a> ·
-  <a href="#built-for-everyday-macos-use">Details</a> ·
+  <a href="#download--install">Install</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
@@ -88,15 +88,31 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 - **Local-first and resilient storage.** Everything is stored locally in one human-readable JSON file (`~/Library/Application Support/ShixuReminders/state.json`) using atomic writes and strict schema validation. If a file is ever corrupted, writes pause automatically so your existing data is never overwritten. Export a JSON backup anytime from Settings.
 - **Zero third-party dependencies.** Pure Swift 5 and Apple system frameworks. Network access is limited to fetching the public CCFDDL JSON feed — no accounts, no API keys, and no telemetry.
 
-## Quick start
+## Download & install
 
-Requires **macOS 15 (Sequoia)** or later and Xcode Command Line Tools (`swiftc`). If `swiftc` is not installed yet, run:
+Current version: **[v1.0.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.0.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
+
+| Platform | Installer |
+| --- | --- |
+| macOS 15+ (Apple Silicon & Intel) | [Download Universal DMG](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg) |
+
+[SHA256SUMS](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/SHA256SUMS) · [All Releases](https://github.com/WHG980624/DeadLine/releases)
+
+1. Open the DMG and drag **DeadLine.app** into **Applications**.
+2. **First launch:** Because this open-source build is ad-hoc signed rather than Apple notarized, macOS Gatekeeper may block the first open. Clear the quarantine flag once in Terminal, then launch normally:
 
 ```sh
-xcode-select --install
+xattr -dr com.apple.quarantine /Applications/DeadLine.app
 ```
 
-Clone the repository, build the native `.app` bundle, and launch it:
+*(Alternatively, after dismissing the alert, open **System Settings → Privacy & Security** and click **Open Anyway**.)*
+
+3. Click the hourglass icon in the menu bar and allow macOS notifications when prompted. To start automatically on login, add **DeadLine** under **System Settings → General → Login Items**.
+
+<details>
+<summary><strong>Build from source &amp; development</strong></summary>
+
+Requires **macOS 15+** and Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
 git clone https://github.com/WHG980624/DeadLine.git
@@ -105,12 +121,7 @@ bash build.sh
 open "build/DeadLine.app"
 ```
 
-`build.sh` compiles directly against system frameworks for your Mac's architecture, ad-hoc signs `build/DeadLine.app`, and runs the built-in self-test suite automatically.
-
-After launching, click the hourglass in the menu bar and allow macOS notifications when prompted (you can also jump straight to notification settings from the gear menu). To keep DeadLine around permanently, drag `build/DeadLine.app` into `/Applications` and optionally add it under **System Settings → General → Login Items**.
-
-<details>
-<summary><strong>Project layout &amp; development</strong></summary>
+`build.sh` compiles directly against system frameworks, ad-hoc signs `build/DeadLine.app`, and runs the built-in self-test suite automatically.
 
 | Path | Responsibility |
 | --- | --- |
