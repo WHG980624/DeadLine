@@ -18,9 +18,11 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="46%" alt="DeadLine 会议面板：展示 CVPR 全文截稿倒计时与 IJCAI、ICML 摘要阶段进度">
-  &nbsp;&nbsp;
-  <img src="assets/readme/subscriptions.png" width="46%" alt="DeadLine 订阅面板：展示分币种月均支出与到期项目的续费确认条">
+  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine 会议面板：展示 CVPR 全文截稿倒计时与 IJCAI、ICML 摘要阶段进度">
+  &nbsp;
+  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine 会议目录面板：支持关键词搜索、CCF 等级与研究方向筛选以及一键关注">
+  &nbsp;
+  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine 订阅面板：展示分币种月均支出与到期项目的续费确认条">
 </p>
 
 <p align="center">
