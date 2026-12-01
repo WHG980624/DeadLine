@@ -14,6 +14,7 @@
   <a href="#订阅与续费管理">订阅续费</a> ·
   <a href="#亮屏智能提醒">智能提醒</a> ·
   <a href="#下载与安装">安装说明</a> ·
+  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
