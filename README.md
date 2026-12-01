@@ -14,6 +14,7 @@
   <a href="#subscription-renewals">Subscriptions</a> ·
   <a href="#smart-reminders">Reminders</a> ·
   <a href="#download--install">Install</a> ·
+  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
