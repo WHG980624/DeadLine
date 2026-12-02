@@ -1,12 +1,17 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 struct SubscriptionEditor: View {
   let store: ReminderStore
   let close: () -> Void
+  let original: Subscription?
   @State var draft: Subscription
   @State var amount: String
   @State private var error = ""
+
+  private var lang: AppLanguage { store.lang }
+  private func t(_ zh: String, _ en: String) -> String { L10n.text(zh, en, lang: lang) }
 
   private var isExisting: Bool {
     store.data.subscriptions.contains(where: { $0.id == draft.id })
@@ -16,51 +21,54 @@ struct SubscriptionEditor: View {
     VStack(spacing: 0) {
       Form {
         Section {
-          TextField("订阅名称", text: $draft.name, prompt: Text("例如 Codex"))
-          TextField("金额", text: $amount, prompt: Text("0"))
+          TextField(t("订阅名称", "Name"), text: $draft.name, prompt: Text(t("例如 Codex", "e.g. iCloud+")))
+          TextField(t("金额", "Amount"), text: $amount, prompt: Text("0"))
             .monospacedDigit()
-          Picker("币种", selection: $draft.currency) {
+          Picker(t("币种", "Currency"), selection: $draft.currency) {
             ForEach(["CNY", "USD", "HKD", "EUR", "GBP", "JPY"], id: \.self) { Text($0).tag($0) }
             if !["CNY", "USD", "HKD", "EUR", "GBP", "JPY"].contains(draft.currency) {
               Text(draft.currency).tag(draft.currency)
             }
           }
         } header: {
-          Text("基本信息")
+          Text(t("基本信息", "Details"))
         }
 
         Section {
           DatePicker(
-            "到期日期",
+            t("到期日期", "Due Date"),
             selection: $draft.nextRenewal,
             displayedComponents: .date
           )
-          .environment(\.timeZone, TimeZone(identifier: draft.timeZone) ?? Shixu.beijing)
+          .environment(\.timeZone, TimeZone(identifier: draft.timeZone) ?? store.displayTimeZone)
 
-          Picker("续费周期", selection: $draft.cycle) {
-            ForEach(RenewalCycle.allCases) { Text($0.title).tag($0) }
+          Picker(t("续费周期", "Billing Cycle"), selection: $draft.cycle) {
+            ForEach(RenewalCycle.allCases) { Text($0.title(lang: lang)).tag($0) }
           }
 
           if draft.cycle == .custom {
-            Stepper("自定义天数：每 \(draft.customDays) 天", value: $draft.customDays, in: 1...3650)
+            Stepper(
+              lang.isChinese ? "自定义天数：每 \(draft.customDays) 天" : "Every \(draft.customDays) days",
+              value: $draft.customDays,
+              in: 1...3650
+            )
           }
 
-          Picker("状态", selection: $draft.status) {
-            Text("生效中").tag("active")
-            Text("已过期").tag("expired")
-            Text("已暂停").tag("paused")
-            Text("已取消").tag("cancelled")
+          Picker(t("状态", "Status"), selection: $draft.status) {
+            ForEach(["active", "expired", "paused", "cancelled"], id: \.self) { st in
+              Text(L10n.statusTitle(st, lang: lang)).tag(st)
+            }
           }
         } header: {
-          Text("周期与状态")
+          Text(t("周期与状态", "Schedule & Status"))
         } footer: {
-          Text("到期前一天使用 Mac 时提醒，续费后按周期推进。")
+          Text(t("到期前一天使用 Mac 时提醒，续费后按周期推进。", "Reminds once starting the day before due while awake."))
             .font(.caption)
             .foregroundStyle(.secondary)
         }
 
-        Section("备注") {
-          TextField("备注", text: $draft.notes, prompt: Text("可选"), axis: .vertical)
+        Section(t("备注", "Notes")) {
+          TextField(t("备注", "Notes"), text: $draft.notes, prompt: Text(t("可选", "Optional")), axis: .vertical)
             .labelsHidden()
             .lineLimit(3...5)
         }
@@ -84,7 +92,7 @@ struct SubscriptionEditor: View {
 
       HStack(spacing: 8) {
         if isExisting {
-          Button("删除", role: .destructive) {
+          Button(t("删除", "Delete"), role: .destructive) {
             store.update { $0.subscriptions.removeAll { $0.id == draft.id } }
             close()
           }
@@ -93,26 +101,29 @@ struct SubscriptionEditor: View {
 
         Spacer()
 
-        Button("取消", action: close)
+        Button(t("取消", "Cancel"), action: close)
           .keyboardShortcut(.cancelAction)
 
-        Button("保存") {
-          guard let value = Decimal(string: amount, locale: Locale(identifier: "en_US_POSIX")),
+        Button(t("保存", "Save")) {
+          let trimmedAmount = amount.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard let value = Decimal(string: trimmedAmount, locale: Locale(identifier: "en_US_POSIX")),
                 value >= 0,
                 !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
           else {
-            error = "请填写名称与有效金额"
+            error = t("请填写名称与有效金额", "Enter a valid name and amount.")
             return
           }
           draft.amount = value
           draft.autoRenew = false
-          draft.anchorDay = 0
-          draft.anchorMonth = 0
+          if original == nil || draft.nextRenewal != original?.nextRenewal {
+            draft.anchorDay = 0
+            draft.anchorMonth = 0
+          }
           store.save(draft)
           if store.data.subscriptions.contains(draft) {
             close()
           } else {
-            error = store.error ?? "保存失败"
+            error = store.error ?? t("保存失败", "Failed to save.")
           }
         }
         .keyboardShortcut(.defaultAction)
@@ -132,39 +143,81 @@ struct ConferenceEditor: View {
   let close: () -> Void
   let original: Shixu.Conference?
   @State var draft: Shixu.Conference
+  @State private var yearText: String
   @State private var error = ""
+
+  init(store: ReminderStore, close: @escaping () -> Void, original: Shixu.Conference?, draft: Shixu.Conference) {
+    self.store = store
+    self.close = close
+    self.original = original
+    _draft = State(initialValue: draft)
+    _yearText = State(initialValue: String(draft.year))
+  }
+
+  private var lang: AppLanguage { store.lang }
+  private func t(_ zh: String, _ en: String) -> String { L10n.text(zh, en, lang: lang) }
 
   private var isExisting: Bool {
     store.data.catalog.conferences.contains(where: { $0.id == draft.id })
   }
 
-  private var yearBinding: Binding<String> {
+  private var trackOptions: [CCFDDL.TrackOption] {
+    CCFDDL.trackOptions(for: draft.name, year: draft.year, in: store.ccfddlFeed)
+  }
+
+  private func trackOptionTitle(_ option: CCFDDL.TrackOption) -> String {
+    let base = option.label.count > 42 ? String(option.label.prefix(40)) + "…" : option.label
+    if let date = option.paperDate ?? option.abstractDate {
+      let d = Shixu.dateText(date, "MM.dd", timeZone: store.displayTimeZone, locale: store.displayLocale)
+      return "\(base) (\(d))"
+    }
+    return base
+  }
+
+  private var trackBinding: Binding<String> {
     Binding(
-      get: { String(draft.year) },
+      get: { draft.track ?? "" },
       set: { raw in
-        let digits = raw.filter(\.isNumber)
-        if let parsed = Int(digits) {
-          draft.year = parsed
-        }
+        let selected: String? = raw.isEmpty ? nil : raw
+        CCFDDL.applySelectedTrack(selected, from: store.ccfddlFeed, to: &draft, now: store.now)
       }
     )
+  }
+
+  private var tzTag: String {
+    store.tzPref.footerLabel(in: lang)
   }
 
   var body: some View {
     VStack(spacing: 0) {
       Form {
-        Section("会议信息") {
-          TextField("会议名称", text: $draft.name, prompt: Text("例如 CVPR"))
-          TextField("年份", text: yearBinding, prompt: Text("2027"))
+        Section(t("会议信息", "Conference Info")) {
+          TextField(t("会议名称", "Name"), text: $draft.name, prompt: Text(t("例如 CVPR", "e.g. CVPR")))
+          TextField(t("年份", "Year"), text: $yearText, prompt: Text("2027"))
             .monospacedDigit()
-          TextField("研究领域", text: $draft.field, prompt: Text("可选，例如计算机视觉"))
-          TextField("官方页面", text: $draft.source, prompt: Text("https://（可选）"))
-          TextField("会期与地点", text: $draft.meeting, prompt: Text("可选"))
+            .onChange(of: yearText) { _, newValue in
+              let digits = newValue.filter(\.isNumber)
+              if digits != newValue { yearText = digits }
+              if let parsed = Int(digits), (2020...2100).contains(parsed) {
+                draft.year = parsed
+              }
+            }
+          TextField(t("研究领域", "Domain"), text: $draft.field, prompt: Text(t("可选，例如计算机视觉", "Optional, e.g. Computer Vision")))
+          TextField(t("官方页面", "Website"), text: $draft.source, prompt: Text(t("https://（可选）", "https:// (optional)")))
+          TextField(t("会期与地点", "Location & Dates"), text: $draft.meeting, prompt: Text(t("可选", "Optional")))
+          if !trackOptions.isEmpty {
+            Picker(t("轮次 / 赛道", "Track / Round"), selection: trackBinding) {
+              Text(t("自动（最近一轮）", "Auto (Next upcoming)")).tag("")
+              ForEach(trackOptions) { option in
+                Text(trackOptionTitle(option)).tag(option.id)
+              }
+            }
+          }
         }
 
         Section {
           if draft.milestones.isEmpty {
-            Text("暂无截止阶段")
+            Text(t("暂无截止阶段", "No submission stages yet"))
               .font(.system(size: 12))
               .foregroundStyle(.secondary)
           } else {
@@ -172,7 +225,7 @@ struct ConferenceEditor: View {
               VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                   TextField(
-                    "阶段名称",
+                    t("阶段名称", "Stage Name"),
                     text: Binding(
                       get: { index < draft.milestones.count ? draft.milestones[index].title : "" },
                       set: { val in
@@ -181,7 +234,7 @@ struct ConferenceEditor: View {
                         }
                       }
                     ),
-                    prompt: Text("例如全文截稿")
+                    prompt: Text(t("例如全文截稿", "e.g. Full Paper"))
                   )
                   Button(role: .destructive) {
                     withAnimation {
@@ -192,11 +245,11 @@ struct ConferenceEditor: View {
                       .foregroundStyle(Palette.danger)
                   }
                   .buttonStyle(.plain)
-                  .help("删除该阶段")
+                  .help(t("删除该阶段", "Remove stage"))
                 }
 
                 DatePicker(
-                  "北京时间",
+                  tzTag,
                   selection: Binding(
                     get: {
                       draft.milestones.first(where: { $0.id == milestone.id })?.date ?? Date()
@@ -204,12 +257,12 @@ struct ConferenceEditor: View {
                     set: { d in
                       if let i = draft.milestones.firstIndex(where: { $0.id == milestone.id }) {
                         draft.milestones[i].due = ISO8601DateFormatter().string(from: d)
-                        draft.milestones[i].original = "北京时间 UTC+8"
+                        draft.milestones[i].original = "\(tzTag) · Custom"
                       }
                     }
                   )
                 )
-                .environment(\.timeZone, Shixu.beijing)
+                .environment(\.timeZone, store.displayTimeZone)
               }
               .padding(.vertical, 2)
             }
@@ -220,22 +273,22 @@ struct ConferenceEditor: View {
               draft.milestones.append(
                 .init(
                   id: UUID().uuidString,
-                  title: "全文截稿",
+                  title: t("全文截稿", "Full Paper"),
                   due: ISO8601DateFormatter().string(from: Date().addingTimeInterval(86400)),
-                  original: "北京时间 UTC+8"
+                  original: "\(tzTag) · Custom"
                 )
               )
             }
           } label: {
-            Label("添加截止阶段", systemImage: "plus.circle")
+            Label(t("添加截止阶段", "Add Stage"), systemImage: "plus.circle")
           }
           .foregroundStyle(Palette.accent)
         } header: {
-          Text("截止阶段（北京时间 UTC+8）")
+          Text(lang.isChinese ? "截止阶段（\(tzTag)）" : "Submission Stages (\(tzTag))")
         }
 
-        Section("备注") {
-          TextField("备注", text: $draft.note, prompt: Text("可选"), axis: .vertical)
+        Section(t("备注", "Notes")) {
+          TextField(t("备注", "Notes"), text: $draft.note, prompt: Text(t("可选", "Optional")), axis: .vertical)
             .labelsHidden()
             .lineLimit(2...4)
         }
@@ -259,7 +312,7 @@ struct ConferenceEditor: View {
 
       HStack(spacing: 8) {
         if isExisting {
-          Button("删除", role: .destructive) {
+          Button(t("删除", "Delete"), role: .destructive) {
             store.update { $0.catalog.conferences.removeAll { $0.id == draft.id } }
             close()
           }
@@ -268,14 +321,25 @@ struct ConferenceEditor: View {
 
         Spacer()
 
-        Button("取消", action: close)
+        Button(t("取消", "Cancel"), action: close)
           .keyboardShortcut(.cancelAction)
 
-        Button("保存") {
+        Button(t("保存", "Save")) {
+          draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+          draft.source = draft.source.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !draft.name.isEmpty else {
+            error = t("请填写会议名称", "Please enter a conference name.")
+            return
+          }
+          guard let parsedYear = Int(yearText), (2020...2100).contains(parsedYear) else {
+            error = t("年份需在 2020–2100 之间", "Year must be between 2020 and 2100.")
+            return
+          }
+          draft.year = parsedYear
           if store.save(draft, editing: original) {
             close()
           } else {
-            error = store.error ?? "保存失败"
+            error = store.error ?? t("保存失败", "Failed to save.")
           }
         }
         .keyboardShortcut(.defaultAction)
@@ -284,7 +348,7 @@ struct ConferenceEditor: View {
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
     }
-    .frame(width: 450, height: 580)
+    .frame(width: 450, height: 590)
     .background(Palette.panelBody)
     .tint(Palette.accent)
   }
@@ -320,17 +384,21 @@ struct ConferenceEditor: View {
   func subscription(store: ReminderStore, item: Subscription?) {
     var value = item ?? Subscription()
     if item == nil {
-      value.timeZone = "Asia/Shanghai"
+      value.timeZone = store.displayTimeZone.identifier
       value.autoRenew = false
     }
+    let title = item == nil
+      ? L10n.text("添加订阅", "Add Subscription", lang: store.lang)
+      : L10n.text("编辑订阅", "Edit Subscription", lang: store.lang)
     present(
       SubscriptionEditor(
         store: store,
         close: { [weak self] in self?.window?.close() },
+        original: item,
         draft: value,
         amount: NSDecimalNumber(decimal: value.amount).stringValue
       ),
-      title: item == nil ? "添加订阅" : "编辑订阅",
+      title: title,
       size: NSSize(width: 400, height: 540)
     )
   }
@@ -346,6 +414,9 @@ struct ConferenceEditor: View {
       note: "",
       milestones: []
     )
+    let title = item == nil
+      ? L10n.text("添加会议", "Add Conference", lang: store.lang)
+      : L10n.text("编辑会议", "Edit Conference", lang: store.lang)
     present(
       ConferenceEditor(
         store: store,
@@ -353,8 +424,8 @@ struct ConferenceEditor: View {
         original: item,
         draft: value
       ),
-      title: item == nil ? "添加会议" : "编辑会议",
-      size: NSSize(width: 450, height: 580)
+      title: title,
+      size: NSSize(width: 450, height: 590)
     )
   }
 
@@ -394,10 +465,65 @@ struct ConferenceEditor: View {
 
   func export(store: ReminderStore) {
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = "DeadLine资料.json"
+    panel.allowedContentTypes = [.json]
+    panel.nameFieldStringValue = store.lang.isChinese ? "DeadLine备份.json" : "DeadLine-Backup.json"
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       try JSONCodec.encoder.encode(store.data).write(to: url, options: .atomic)
+    } catch {
+      store.error = error.localizedDescription
+    }
+  }
+
+  func importBackup(store: ReminderStore) {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.json]
+    panel.allowsMultipleSelection = false
+    panel.canChooseDirectories = false
+    panel.message = L10n.text(
+      "选择之前导出的 DeadLine JSON 备份文件",
+      "Select a previously exported DeadLine JSON backup file",
+      lang: store.lang
+    )
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    do {
+      let raw = try Data(contentsOf: url)
+      let imported = try ReminderStore.decodeAndValidateBackup(from: raw)
+      let alert = NSAlert()
+      alert.alertStyle = .warning
+      alert.messageText = L10n.text("确认导入备份？", "Import Backup?", lang: store.lang)
+      alert.informativeText = L10n.text(
+        "将使用该文件（包含 \(imported.catalog.conferences.count) 场会议、\(imported.subscriptions.count) 项订阅）覆盖当前本地数据。",
+        "This will replace your current local data with \(imported.catalog.conferences.count) conferences and \(imported.subscriptions.count) subscriptions from this backup.",
+        lang: store.lang
+      )
+      alert.addButton(withTitle: L10n.text("导入并覆盖", "Import & Replace", lang: store.lang))
+      alert.addButton(withTitle: L10n.text("取消", "Cancel", lang: store.lang))
+      if alert.runModal() == .alertFirstButtonReturn {
+        _ = store.applyImportedBackup(imported)
+      }
+    } catch {
+      let prefix = store.lang.isChinese ? "备份文件无效：" : "Invalid backup file: "
+      store.error = prefix + error.localizedDescription
+    }
+  }
+
+  func exportCalendar(store: ReminderStore) {
+    let panel = NSSavePanel()
+    if let icsType = UTType(filenameExtension: "ics") {
+      panel.allowedContentTypes = [icsType]
+    }
+    panel.nameFieldStringValue = store.lang.isChinese ? "DeadLine截稿日历.ics" : "DeadLine-Conferences.ics"
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    let ics = Shixu.exportICS(
+      store.data.deadlines,
+      now: store.now,
+      lang: store.lang,
+      timeZone: store.displayTimeZone,
+      tzLabel: store.tzPref.footerLabel(in: store.lang)
+    )
+    do {
+      try Data(ics.utf8).write(to: url, options: .atomic)
     } catch {
       store.error = error.localizedDescription
     }

@@ -69,7 +69,18 @@ enum MenuIcon {
     if CommandLine.arguments.contains("--show-popover") {DispatchQueue.main.asyncAfter(deadline:.now()+0.3) {self.togglePopover()}}
   }
   func updateStatus() {
-    status?.button?.toolTip="DeadLine · \(store.attentionCount) 项近期提醒"
+    let count = store.attentionCount
+    let nextConf = Shixu.conferenceTimeline(store.data.catalog, now: store.now)
+      .first(where: { $0.group == .upcoming && $0.date != nil && !store.data.muted.contains($0.id) })
+    var parts = ["DeadLine"]
+    if let nextConf, let due = nextConf.date {
+      let remain = Shixu.compactCountdown(due, now: store.now, lang: store.lang)
+      parts.append("\(nextConf.conference.displayName) (\(remain))")
+    }
+    if count > 0 || parts.count == 1 {
+      parts.append(store.lang.isChinese ? "\(count) 项近期提醒" : "\(count) due soon")
+    }
+    status?.button?.toolTip = parts.joined(separator: " · ")
     if let button=status?.button {
       let r=button.window?.frame ?? .zero
       let report:[String:Any]=["statusVisible":status.isVisible,"statusFrame":[r.origin.x,r.origin.y,r.width,r.height],"icon":"hourglass","title":button.title,"popoverSize":[popover.contentSize.width,popover.contentSize.height],"conferences":store.data.catalog.conferences.count,"subscriptions":store.data.subscriptions.count]

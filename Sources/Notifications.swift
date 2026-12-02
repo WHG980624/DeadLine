@@ -35,6 +35,12 @@ enum ReminderPlanner {
 
   static func ready(_ data: ReminderData, now: Date, awake: Bool) -> [ReminderEvent] {
     guard awake else { return [] }
+    let lang = data.resolvedLanguage
+    let tzPref = data.effectiveTimeZonePreference
+    let displayZone = tzPref.timeZone
+    let tzLabel = tzPref.footerLabel(in: lang)
+    let locale = lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX")
+    let dateFmt = lang.isChinese ? "M月d日 HH:mm" : "MMM d, HH:mm"
     let ledger = data.reminderLedger ?? ReminderLedger()
     let thresholds = Set(data.reminderDays).intersection(paperDays).sorted()
     var events: [ReminderEvent] = []
@@ -52,8 +58,12 @@ enum ReminderPlanner {
            let next = milestones.min(by: { $0.1 < $1.1 }) {
           let id = "shixu-awake-publication.\(conference.id)"
           if ledger.sent[id] == nil {
-            events.append(.init(id: id, title: "\(name) 投稿时间公布了",
-              body: "\(next.0.title) · 北京时间 \(Shixu.dateText(next.1, "M月d日 HH:mm"))",
+            let formatted = Shixu.dateText(next.1, dateFmt, timeZone: displayZone, locale: locale)
+            let stageTitle = L10n.milestoneTitle(next.0.title, lang: lang)
+            events.append(.init(
+              id: id,
+              title: lang.isChinese ? "\(name) 投稿时间公布了" : "\(name) deadline announced",
+              body: "\(stageTitle) · \(tzLabel) \(formatted)",
               deadline: next.1, section: 0, announcement: conference.id))
             // The new-date notice covers this meeting for the current check.
             continue
@@ -67,15 +77,24 @@ enum ReminderPlanner {
           guard let window = windows.first(where: { remaining <= Double($0) * day }) else { continue }
           let id = "shixu-awake-deadline.\(milestone.id).\(window).\(Int(due.timeIntervalSince1970))"
           guard ledger.sent[id] == nil else { continue }
+          let daysLeft = max(1, Int(ceil(remaining / day)))
           let title: String
           if isPaper {
-            title = window == 1 ? "\(name) 即将截稿！" : "\(name) 还有 \(Int(ceil(remaining / day))) 天截稿"
+            if lang.isChinese {
+              title = window == 1 ? "\(name) 即将截稿！" : "\(name) 还有 \(daysLeft) 天截稿"
+            } else {
+              let unit = daysLeft == 1 ? "day" : "days"
+              title = window == 1 ? "\(name) paper due soon!" : "\(name) paper due in \(daysLeft) \(unit)"
+            }
           } else if milestone.id == supplementID {
-            title = "\(name) 补充材料即将截稿！"
+            title = lang.isChinese ? "\(name) 补充材料即将截稿！" : "\(name) supplement due soon!"
           } else {
-            title = "\(name) \(milestone.title)即将截止"
+            let mTitle = L10n.milestoneTitle(milestone.title, lang: lang)
+            title = lang.isChinese ? "\(name) \(mTitle)即将截止" : "\(name) \(mTitle) due soon"
           }
-          events.append(.init(id: id, title: title, body: "北京时间 \(Shixu.dateText(due, "M月d日 HH:mm"))",
+          let formatted = Shixu.dateText(due, dateFmt, timeZone: displayZone, locale: locale)
+          let stageTitle = L10n.milestoneTitle(milestone.title, lang: lang)
+          events.append(.init(id: id, title: title, body: "\(stageTitle) · \(tzLabel) \(formatted)",
             deadline: due, section: 0))
         }
       }
@@ -85,14 +104,19 @@ enum ReminderPlanner {
       for item in data.subscriptions where item.status == "active" {
         let due = item.nextRenewal
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: item.timeZone) ?? Shixu.beijing
+        calendar.timeZone = TimeZone(identifier: item.timeZone) ?? displayZone
         guard due > now,
               let start = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: due)),
               now >= start else { continue }
         let id = "shixu-awake-subscription.\(item.id.uuidString).\(Int(due.timeIntervalSince1970))"
         guard ledger.sent[id] == nil else { continue }
-        events.append(.init(id: id, title: "\(item.name) 要到期了！",
-          body: "北京时间 \(Shixu.dateText(due, "M月d日 HH:mm")) 到期 · 到期后可在 DeadLine 中确认是否续费。",
+        let formatted = Shixu.dateText(due, lang.isChinese ? "M月d日" : "MMM d", timeZone: calendar.timeZone, locale: locale)
+        events.append(.init(
+          id: id,
+          title: lang.isChinese ? "\(item.name) 要到期了！" : "\(item.name) renewal due soon!",
+          body: lang.isChinese
+            ? "\(formatted) 到期 · 到期后可在 DeadLine 中确认是否续费。"
+            : "Due \(formatted) · Confirm renewal in DeadLine on the due date.",
           deadline: due, section: 1))
       }
     }

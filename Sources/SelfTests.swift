@@ -19,6 +19,8 @@ enum SelfTests {
     let custom=try s.advanced();try check(Shixu.dateText(custom.nextRenewal,"yyyy-MM-dd")=="2026-12-28","自定义周期")
     let c=Shixu.Conference(id:"test",name:"TEST",year:2027,field:"vision",meeting:"",source:"https://example.com",note:"",milestones:[.init(id:"test-paper",title:"全文",due:"2026-12-11T23:59:00-12:00",original:"AoE")])
     var d=ReminderData(catalog:.init(version:1,verifiedOn:"2026-11-23",rankingSource:"",conferences:[c]),subscriptions:[s])
+    d.language = .zhHans
+    d.timeZonePreference = .beijing
     let now=date("2026-12-10T00:00:00+08:00")
     let events=ReminderPlanner.ready(d,now:now,awake:true)
     try check(events.count==2 && events.contains { $0.title.contains("还有 3 天截稿") },"全文和订阅分别检查最相关的提醒")
@@ -31,6 +33,7 @@ enum SelfTests {
     try testCCFDDL(check)
     try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
+    try testV110Features(check)
   }
 
   private static func testCCFDDL(_ check: (Bool, String) throws -> Void) throws {
@@ -223,6 +226,8 @@ enum SelfTests {
       .init(id: "test-supplement", title: "补充材料", due: "2027-03-13T12:00:00Z", original: "UTC")
     ]
     var d = ReminderData(catalog: original, subscriptions: [])
+    d.language = .zhHans
+    d.timeZonePreference = .beijing
     d.reminderDays = [7, 3, 1]
     d.muted = ["unrelated"]
     d.adoptAwakeReminders()
@@ -271,5 +276,101 @@ enum SelfTests {
     d.reminderLedger?.record(renewalNotice[0], now: evening)
     try check(ready(evening.addingTimeInterval(3600)).isEmpty && ready(subscription.nextRenewal).isEmpty,
               "订阅当前账期只提醒一次，不补发已到期的提醒")
+  }
+
+  private static func testV110Features(_ check: (Bool, String) throws -> Void) throws {
+    func date(_ text: String) -> Date { Shixu.parseDate(text)! }
+    let now = date("2026-12-01T00:00:00Z")
+
+    // 1. Language & TimeZone preference persistence
+    var prefs = ReminderData(catalog: Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: []), subscriptions: [])
+    prefs.language = .en
+    prefs.timeZonePreference = .beijing
+    let encodedPrefs = try JSONCodec.encoder.encode(prefs)
+    let decodedPrefs = try JSONDecoder().decode(ReminderData.self, from: encodedPrefs)
+    try check(decodedPrefs.language == .en && decodedPrefs.timeZonePreference == .beijing,
+              "语言与时区偏好可持久化往返")
+
+    // 2. Bilingual ReminderPlanner formatting and timezone display
+    let conf = Shixu.Conference(
+      id: "cvpr-2027",
+      name: "CVPR",
+      year: 2027,
+      field: "计算机视觉",
+      meeting: "",
+      source: "https://example.com/",
+      note: "",
+      milestones: [.init(id: "cvpr-paper", title: "全文截稿", due: "2026-12-08T00:00:00Z", original: "UTC")]
+    )
+    var enData = ReminderData(catalog: .init(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: [conf]), subscriptions: [])
+    enData.language = .en
+    enData.timeZonePreference = .beijing
+    let enEvents = ReminderPlanner.ready(enData, now: now, awake: true)
+    try check(enEvents.count == 1 && enEvents[0].title == "CVPR 2027 paper due in 7 days" && enEvents[0].body.contains("Full Paper") && enEvents[0].body.contains("UTC+8") && enEvents[0].body.contains("Dec 8, 08:00"),
+              "英文与北京时间通知文案及时间格式化正确")
+
+    // 3. Explicit track / round selection, duplicate comment dedup, and stale abstract cleanup
+    let multiTrackJSON = """
+      {"conferences":[
+        {"title":"OOPSLA","description":"Object-Oriented Programming","sub":"SE","rank":{"ccf":"A"},
+         "confs":[{"year":2027,"timezone":"UTC","link":"https://2027.splashcon.org/",
+                   "timeline":[
+                     {"abstract_deadline":"2027-03-25 23:59:59","deadline":"2027-04-01 23:59:59","comment":"Round 2"},
+                     {"deadline":"2027-07-01 23:59:59","comment":"Round 3"},
+                     {"deadline":"2027-09-01 23:59:59","comment":"Round 3"}
+                   ]}]}
+      ]}
+      """
+    let feed = try JSONDecoder().decode(CCFDDL.Feed.self, from: Data(multiTrackJSON.utf8))
+    let options = CCFDDL.trackOptions(for: "OOPSLA", year: 2027, in: feed)
+    try check(options.count == 3 && options[0].label == "Round 2" && options[1].label == "Round 3" && options[2].label == "Round 3 (2)",
+              "CCFDDL 多轮次/Track 选项解析完整并自动去重")
+
+    var oopsla = CCFDDL.makeConference(from: feed.conferences[0], now: now)
+    try check(oopsla.milestones.count == 2, "默认轮次带入摘要与全文双节点")
+    CCFDDL.applySelectedTrack("Round 3", from: feed, to: &oopsla, now: now)
+    try check(oopsla.track == "Round 3" &&
+              oopsla.milestones.count == 1 &&
+              oopsla.milestones.first(where: { $0.id.hasSuffix("-paper") })?.date == date("2027-07-01T23:59:59Z"),
+              "切换至无摘要轮次时更新全文并清理旧摘要节点")
+
+    let mergedCatalog = try CCFDDL.merge(feed, into: Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: [oopsla]), now: now)
+    try check(mergedCatalog.conferences[0].track == "Round 3" &&
+              mergedCatalog.conferences[0].milestones.first(where: { $0.id.hasSuffix("-paper") })?.date == date("2027-07-01T23:59:59Z"),
+              "同步 CCFDDL 时保留已选轮次而不会回退到默认轮次")
+
+    // 4. English stage keyword resolution
+    let enConf = Shixu.Conference(
+      id: "en-custom-1", name: "SIGGRAPH", year: 2027, field: "Graphics", meeting: "", source: "", note: "",
+      milestones: [
+        .init(id: "en-abs", title: "Abstract Registration", due: "2027-01-10T23:59:00Z", original: "UTC"),
+        .init(id: "en-pap", title: "Full Paper", due: "2027-01-17T23:59:00Z", original: "UTC"),
+        .init(id: "en-sup", title: "Supplementary Material", due: "2027-01-24T23:59:00Z", original: "UTC")
+      ]
+    )
+    let resolvedEnStages = Shixu.resolvedSubmissionStages(enConf)
+    try check(resolvedEnStages.first(where: { $0.id == "abstract" })?.milestoneID == "en-abs" &&
+              resolvedEnStages.first(where: { $0.id == "paper" })?.milestoneID == "en-pap" &&
+              resolvedEnStages.first(where: { $0.id == "supplement" })?.milestoneID == "en-sup",
+              "英文手动阶段名称正确映射到摘要/全文/补充材料")
+
+    // 5. ICS calendar export & JSON backup validation
+    let ics = Shixu.exportICS(enData.deadlines, now: now, lang: .en, timeZone: Shixu.beijing, tzLabel: "UTC+8")
+    try check(ics.contains("BEGIN:VCALENDAR") && ics.contains("SUMMARY:CVPR 2027 · Full Paper") && ics.contains("DTSTART:20261208T000000Z"),
+              "导出 ICS 日历格式与双语文案正确")
+
+    let validatedBackup = try ReminderStore.decodeAndValidateBackup(from: encodedPrefs)
+    try check(validatedBackup.language == .en && validatedBackup.reminderLedger != nil,
+              "备份导入校验并补齐提醒账本")
+    try check((try? ReminderStore.decodeAndValidateBackup(from: Data("{\"schemaVersion\":99}".utf8))) == nil,
+              "损坏或未知版本的备份导入被安全拦截")
+
+    // 6. Semantic version comparison including prerelease suffixes
+    try check(ReminderStore.isVersion("v1.1.0", newerThan: "1.0.0") &&
+              ReminderStore.isVersion("v1.2.0", newerThan: "1.1.0") &&
+              !ReminderStore.isVersion("1.1.0", newerThan: "1.1.0") &&
+              !ReminderStore.isVersion("v1.1.0-rc.2", newerThan: "1.1.0") &&
+              !ReminderStore.isVersion("v1.0.9", newerThan: "1.1.0"),
+              "版本更新语义比较正确（含预发布后缀）")
   }
 }

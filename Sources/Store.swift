@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import ServiceManagement
 
 enum AppError: LocalizedError {
   case invalid(String)
@@ -20,6 +21,11 @@ struct ReminderData: Codable {
   var migratedAt: Date?
   var ccfddlLastSync: Date?
   var reminderLedger: ReminderLedger?
+  var language: AppLanguage?
+  var timeZonePreference: TimeZonePreference?
+  var effectiveLanguage: AppLanguage { language ?? .system }
+  var resolvedLanguage: AppLanguage { effectiveLanguage.resolved }
+  var effectiveTimeZonePreference: TimeZonePreference { timeZonePreference ?? .system }
   mutating func adoptAwakeReminders() {
     guard reminderLedger == nil else { return }
     reminderDays = ReminderPlanner.paperDays
@@ -50,11 +56,16 @@ struct ReminderData: Codable {
   var blocked = false
   var now = Date()
   var section = 0
-  var notificationText = "正在核对提醒"
+  var notificationText = AppLanguage.system.resolved.isChinese ? "正在核对提醒" : "Checking reminders"
   var notificationAllowed = false
   var ccfddlFeed: CCFDDL.Feed?
   private(set) var directoryLoading = false
   var directoryError: String?
+  enum UpdateCheckState: Equatable {
+    case idle, checking, upToDate(String), available(tag: String, url: URL), failed
+  }
+  private(set) var updateState: UpdateCheckState = .idle
+  var launchAtLoginRevision = 0
   private var syncing = false
   private var resync = false
   private var requestNotificationPermission = false
@@ -86,10 +97,17 @@ struct ReminderData: Codable {
         data.adoptAwakeReminders()
         try JSONCodec.encoder.encode(data).write(to: file, options: .atomic)
       }
-    } catch { blocked = true; self.error = "资料未能完整读取，原文件已保留。" + error.localizedDescription }
+    } catch {
+      blocked = true
+      let prefix = AppLanguage.system.resolved.isChinese
+        ? "资料未能完整读取，原文件已保留。"
+        : "Failed to load saved data; the original file was preserved. "
+      self.error = prefix + error.localizedDescription
+    }
   }
   private func commit(_ draft: ReminderData) throws {
     try draft.validate()
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     try JSONCodec.encoder.encode(draft).write(to: file, options: .atomic)
     data = draft; now = Date(); onChange?()
   }
@@ -105,11 +123,128 @@ struct ReminderData: Codable {
       return false
     }
   }
+  nonisolated static func decodeAndValidateBackup(from data: Data) throws -> ReminderData {
+    var decoded = try JSONCodec.decoder.decode(ReminderData.self, from: data)
+    decoded.adoptAwakeReminders()
+    try decoded.validate()
+    return decoded
+  }
+  @discardableResult
+  func applyImportedBackup(_ imported: ReminderData) -> Bool {
+    do {
+      var normalized = imported
+      normalized.adoptAwakeReminders()
+      try commit(normalized)
+      blocked = false
+      error = nil
+      Task { await refreshNotifications() }
+      return true
+    } catch {
+      self.error = error.localizedDescription
+      return false
+    }
+  }
+  var langPref: AppLanguage { data.effectiveLanguage }
+  var lang: AppLanguage { data.resolvedLanguage }
+  var tzPref: TimeZonePreference { data.effectiveTimeZonePreference }
+  var displayTimeZone: TimeZone { tzPref.timeZone }
+  var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
+  var currentVersion: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+  }
+  private var legacyLaunchAgentURL: URL {
+    FileManager.default.homeDirectoryForCurrentUser
+      .appendingPathComponent("Library/LaunchAgents/local.shixu.reminders.plist")
+  }
+  var launchAtLoginRequiresApproval: Bool {
+    _ = launchAtLoginRevision
+    return SMAppService.mainApp.status == .requiresApproval
+  }
+  var launchAtLoginEnabled: Bool {
+    _ = launchAtLoginRevision
+    return SMAppService.mainApp.status == .enabled
+      || SMAppService.mainApp.status == .requiresApproval
+      || FileManager.default.fileExists(atPath: legacyLaunchAgentURL.path)
+  }
+  func openLoginItemsSettings() {
+    SMAppService.openSystemSettingsLoginItems()
+  }
+  func setLaunchAtLogin(_ enabled: Bool) {
+    do {
+      if enabled {
+        try SMAppService.mainApp.register()
+        if FileManager.default.fileExists(atPath: legacyLaunchAgentURL.path) {
+          try? FileManager.default.removeItem(at: legacyLaunchAgentURL)
+        }
+      } else {
+        if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
+          try SMAppService.mainApp.unregister()
+        }
+        if FileManager.default.fileExists(atPath: legacyLaunchAgentURL.path) {
+          try FileManager.default.removeItem(at: legacyLaunchAgentURL)
+        }
+      }
+      launchAtLoginRevision += 1
+    } catch {
+      self.error = lang.isChinese
+        ? "未能在设置中修改开机启动：请先将 DeadLine.app 放入「应用程序」文件夹，或在系统设置 → 登录项中添加。"
+        : "Couldn't update Login Item automatically. Move DeadLine.app to /Applications or configure it in System Settings → Login Items."
+      launchAtLoginRevision += 1
+    }
+  }
+  func checkForUpdates() async {
+    if case .checking = updateState { return }
+    updateState = .checking
+    do {
+      let url = URL(string: "https://api.github.com/repos/WHG980624/DeadLine/releases/latest")!
+      var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+      request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+      request.setValue("DeadLine/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+      request.httpShouldHandleCookies = false
+      let (raw, response) = try await URLSession.shared.data(for: request)
+      guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+        updateState = .failed
+        return
+      }
+      struct ReleasePayload: Decodable { let tag_name: String; let html_url: String }
+      let payload = try JSONDecoder().decode(ReleasePayload.self, from: raw)
+      let remote = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines)
+      if Self.isVersion(remote, newerThan: currentVersion),
+         let releaseURL = URL(string: payload.html_url),
+         releaseURL.scheme == "https", releaseURL.host == "github.com" {
+        updateState = .available(tag: remote, url: releaseURL)
+      } else {
+        updateState = .upToDate(currentVersion)
+      }
+    } catch {
+      updateState = .failed
+    }
+  }
+  nonisolated static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
+    func parts(_ raw: String) -> [Int] {
+      let core = raw.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))
+        .split(separator: "-", maxSplits: 1)
+        .first ?? ""
+      return core
+        .split(separator: ".")
+        .compactMap { Int($0.prefix(while: \.isNumber)) }
+    }
+    let a = parts(candidate), b = parts(current)
+    let count = max(a.count, b.count)
+    guard count > 0 else { return false }
+    for i in 0..<count {
+      let x = i < a.count ? a[i] : 0
+      let y = i < b.count ? b[i] : 0
+      if x != y { return x > y }
+    }
+    return false
+  }
   var ccfddlStatus: String {
-    if ccfddlSyncing { return "同步中…" }
-    if ccfddlFailed { return "同步失败，保留原日期" }
-    guard let last = data.ccfddlLastSync else { return "尚未同步" }
-    return "上次 " + Shixu.dateText(last)
+    if ccfddlSyncing { return lang.isChinese ? "同步中…" : "Syncing…" }
+    if ccfddlFailed { return lang.isChinese ? "同步失败，保留原日期" : "Sync failed" }
+    guard let last = data.ccfddlLastSync else { return lang.isChinese ? "尚未同步" : "Never" }
+    let prefix = lang.isChinese ? "上次 " : "Synced "
+    return prefix + Shixu.dateText(last, "MM.dd HH:mm", timeZone: displayTimeZone, locale: displayLocale)
   }
   func loadDirectory(force: Bool = false) async {
     guard !directoryLoading else { return }
@@ -183,10 +318,11 @@ struct ReminderData: Codable {
     }
   }
   func save(_ conference: Shixu.Conference, editing original: Shixu.Conference?) -> Bool {
-    update { d in
+    let missingMsg = lang.isChinese ? "这条会议记录已不存在。" : "This conference entry no longer exists."
+    return update { d in
       if let original {
         guard let i = d.catalog.conferences.firstIndex(where: { $0.id == original.id }) else {
-          throw AppError.invalid("这条会议记录已不存在。")
+          throw AppError.invalid(missingMsg)
         }
         d.catalog.conferences[i] = try d.catalog.conferences[i].applyingEdits(conference, from: original)
       } else {
@@ -216,13 +352,15 @@ struct ReminderData: Codable {
           legacySchedulesRemoved = true
         }
         guard !blocked else {
-          notificationText = "资料读取或迁移失败，提醒暂停"
+          notificationText = lang.isChinese ? "资料读取或迁移失败，提醒暂停" : "Data load failed; reminders paused"
           return
         }
         let ask = requestNotificationPermission && canDeliverReminders()
         if ask { requestNotificationPermission = false }
         notificationAllowed = try await ReminderNotifications.authorized(requestPermission: ask)
-        notificationText = notificationAllowed ? "Mac 醒着并解锁时检查提醒" : "请允许 DeadLine 发送通知"
+        notificationText = notificationAllowed
+          ? (lang.isChinese ? "Mac 醒着并解锁时检查提醒" : "Checks while Mac is awake & unlocked")
+          : (lang.isChinese ? "请允许 DeadLine 发送通知" : "Allow DeadLine notifications")
         guard notificationAllowed else { continue }
         let events = ReminderPlanner.ready(data, now: Date(), awake: canDeliverReminders())
         for event in events {
@@ -232,7 +370,10 @@ struct ReminderData: Codable {
           draft.reminderLedger?.record(event, now: Date())
           try commit(draft)
         }
-      } catch { notificationText = "未能发送提醒：" + error.localizedDescription }
+      } catch {
+        let prefix = lang.isChinese ? "未能发送提醒：" : "Failed to send reminder: "
+        notificationText = prefix + error.localizedDescription
+      }
     } while resync
   }
   var attentionCount: Int {

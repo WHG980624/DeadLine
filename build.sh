@@ -1,11 +1,29 @@
 #!/bin/bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
-app="${1:-$root/build/DeadLine.app}"
+universal=0
+app=""
+for arg in "$@"; do
+  if [[ "$arg" == "--universal" ]]; then
+    universal=1
+  elif [[ -z "$app" ]]; then
+    app="$arg"
+  fi
+done
+app="${app:-$root/build/DeadLine.app}"
 min_macos="$(/usr/bin/plutil -extract LSMinimumSystemVersion raw -o - "$root/Info.plist")"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-xcrun swiftc -target "$(uname -m)-apple-macosx${min_macos}" -O -parse-as-library -swift-version 5 "$root"/Sources/*.swift -o "$app/Contents/MacOS/DeadLine"
+if [[ "$universal" -eq 1 ]]; then
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' EXIT
+  xcrun swiftc -target "arm64-apple-macosx${min_macos}" -O -parse-as-library -swift-version 5 "$root"/Sources/*.swift -o "$tmp_dir/DeadLine-arm64"
+  xcrun swiftc -target "x86_64-apple-macosx${min_macos}" -O -parse-as-library -swift-version 5 "$root"/Sources/*.swift -o "$tmp_dir/DeadLine-x86_64"
+  lipo -create "$tmp_dir/DeadLine-arm64" "$tmp_dir/DeadLine-x86_64" -output "$app/Contents/MacOS/DeadLine"
+else
+  xcrun swiftc -target "$(uname -m)-apple-macosx${min_macos}" -O -parse-as-library -swift-version 5 "$root"/Sources/*.swift -o "$app/Contents/MacOS/DeadLine"
+fi
 cp "$root/Info.plist" "$app/Contents/Info.plist"
 cp "$root/Resources/DeadLine.icns" "$root/Resources/conferences.json" "$app/Contents/Resources/"
-codesign --force --sign - "$app"
+codesign --force --deep --sign - "$app"
+codesign --verify --deep --strict "$app"
 "$app/Contents/MacOS/DeadLine" --self-test

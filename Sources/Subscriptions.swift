@@ -11,6 +11,14 @@ public enum RenewalCycle: String, Codable, CaseIterable, Identifiable {
     case .custom: return "自定义天数"
     }
   }
+  func title(lang: AppLanguage) -> String {
+    switch self {
+    case .monthly: return lang.isChinese ? "每月" : "Monthly"
+    case .quarterly: return lang.isChinese ? "每季度" : "Quarterly"
+    case .yearly: return lang.isChinese ? "每年" : "Yearly"
+    case .custom: return lang.isChinese ? "自定义天数" : "Custom"
+    }
+  }
 }
 public enum SubscriptionReminderSchedule: Equatable {
   case monthly(day: Int, next: Date)

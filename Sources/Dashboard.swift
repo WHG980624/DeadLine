@@ -264,6 +264,9 @@ struct RootView: View {
   var compact = true
   @State private var measuredHeight: CGFloat = 340
   @State private var previousSection = 0
+  @State private var showConferenceSearch = false
+  @State private var conferenceQuery = ""
+  @FocusState private var searchFocused: Bool
 
   private var upcomingConferenceCount: Int {
     Shixu.conferenceTimeline(store.data.catalog, now: store.now).filter { $0.group == .upcoming }.count
@@ -299,7 +302,7 @@ struct RootView: View {
               .foregroundStyle(.secondary)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("关闭错误提示")
+          .accessibilityLabel(L10n.text("关闭错误提示", "Dismiss error", lang: store.lang))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -345,28 +348,62 @@ struct RootView: View {
               Text("DeadLine")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.primary.opacity(0.88))
-              Text(Shixu.dateText(store.now, "M月d日 EEEE"))
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
+              Text(
+                Shixu.dateText(
+                  store.now,
+                  store.lang.isChinese ? "M月d日 EEEE" : "MMM d, EEE",
+                  timeZone: store.displayTimeZone,
+                  locale: store.displayLocale
+                )
+              )
+              .font(.system(size: 10.5))
+              .foregroundStyle(.secondary)
             }
             HStack(spacing: 5) {
               Circle()
                 .fill(store.notificationAllowed ? Palette.accent : Palette.warning)
                 .frame(width: 5.5, height: 5.5)
-              Text((store.notificationAllowed ? "提醒已开启" : "检查通知权限") + " · 北京时间")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .help(store.notificationText)
+              Text(
+                (store.notificationAllowed
+                  ? L10n.text("提醒已开启", "Reminders On", lang: store.lang)
+                  : L10n.text("检查通知权限", "Check Notifications", lang: store.lang))
+                  + " · "
+                  + store.tzPref.footerLabel(in: store.lang)
+              )
+              .font(.system(size: 10))
+              .foregroundStyle(.secondary)
+              .help(store.notificationText)
             }
           }
 
           Spacer()
 
           HStack(spacing: 6) {
+            if store.section == 0 {
+              CircleIconButton(
+                symbol: "magnifyingglass",
+                title: L10n.text("搜索会议 (⌘F)", "Search conferences (⌘F)", lang: store.lang),
+                selected: showConferenceSearch || !conferenceQuery.isEmpty
+              ) {
+                withAnimation(.spring(response: 0.24, dampingFraction: 0.88)) {
+                  if showConferenceSearch {
+                    showConferenceSearch = false
+                    conferenceQuery = ""
+                    searchFocused = false
+                  } else {
+                    showConferenceSearch = true
+                    searchFocused = true
+                  }
+                }
+              }
+              .keyboardShortcut("f", modifiers: .command)
+            }
             if store.section < 2 {
               CircleIconButton(
                 symbol: "plus",
-                title: store.section == 0 ? "筛选并添加会议" : "添加订阅"
+                title: store.section == 0
+                  ? L10n.text("筛选并添加会议", "Browse & add conferences", lang: store.lang)
+                  : L10n.text("添加订阅", "Add subscription", lang: store.lang)
               ) {
                 if store.section == 0 {
                   withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
@@ -380,7 +417,9 @@ struct RootView: View {
             }
             CircleIconButton(
               symbol: "gearshape",
-              title: store.section == 2 ? "返回提醒" : "提醒设置",
+              title: store.section == 2
+                ? L10n.text("返回提醒", "Back", lang: store.lang)
+                : L10n.text("提醒设置", "Settings", lang: store.lang),
               selected: store.section == 2
             ) {
               withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
@@ -393,7 +432,10 @@ struct RootView: View {
               }
             }
             if !compact {
-              CircleIconButton(symbol: "arrow.up.right", title: "收起到菜单栏") {
+              CircleIconButton(
+                symbol: "arrow.up.right",
+                title: L10n.text("收起到菜单栏", "Collapse to menu bar", lang: store.lang)
+              ) {
                 EditorPresenter.shared.managementWindow?.close()
                 EditorPresenter.shared.showPopover?()
               }
@@ -422,14 +464,14 @@ struct RootView: View {
     if store.section < 2 {
       CapsuleSegments(
         options: [
-          (0, "会议", upcomingConferenceCount),
-          (1, "订阅", activeSubscriptionCount)
+          (0, L10n.text("会议", "Conferences", lang: store.lang), upcomingConferenceCount),
+          (1, L10n.text("订阅", "Subscriptions", lang: store.lang), activeSubscriptionCount)
         ],
         selection: $store.section
       )
     } else if store.section == 3 {
       ZStack {
-        Text("会议目录")
+        Text(L10n.text("会议目录", "Directory", lang: store.lang))
           .font(.system(size: 13.5, weight: .semibold))
         HStack {
           Button {
@@ -444,8 +486,8 @@ struct RootView: View {
               .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .help("返回")
-          .accessibilityLabel("返回")
+          .help(L10n.text("返回", "Back", lang: store.lang))
+          .accessibilityLabel(L10n.text("返回", "Back", lang: store.lang))
           Spacer()
           Button {
             EditorPresenter.shared.conference(store: store, item: nil)
@@ -453,7 +495,7 @@ struct RootView: View {
             HStack(spacing: 3) {
               Image(systemName: "square.and.pencil")
                 .font(.system(size: 10, weight: .semibold))
-              Text("手动新建")
+              Text(L10n.text("手动新建", "Custom", lang: store.lang))
                 .font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(Palette.accent)
@@ -462,13 +504,13 @@ struct RootView: View {
             .background(Palette.accent.opacity(0.12), in: Capsule())
           }
           .buttonStyle(.plain)
-          .help("手动添加 CCFDDL 未收录的会议")
+          .help(L10n.text("手动添加 CCFDDL 未收录的会议", "Add a conference manually", lang: store.lang))
         }
       }
       .frame(height: 28)
     } else {
       ZStack {
-        Text("设置")
+        Text(L10n.text("设置", "Settings", lang: store.lang))
           .font(.system(size: 13.5, weight: .semibold))
         HStack {
           Button {
@@ -483,8 +525,8 @@ struct RootView: View {
               .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .help("返回")
-          .accessibilityLabel("返回")
+          .help(L10n.text("返回", "Back", lang: store.lang))
+          .accessibilityLabel(L10n.text("返回", "Back", lang: store.lang))
           Spacer()
         }
       }
@@ -496,17 +538,79 @@ struct RootView: View {
 
   @ViewBuilder var conferences: some View {
     let timeline = Shixu.conferenceTimeline(store.data.catalog, now: store.now)
+    let q = conferenceQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    let filteredTimeline: [Shixu.ConferenceTiming] = {
+      guard !q.isEmpty else { return timeline }
+      return timeline.filter { entry in
+        let conf = entry.conference
+        return conf.name.lowercased().contains(q)
+          || String(conf.year).contains(q)
+          || conf.field.lowercased().contains(q)
+          || L10n.fieldTitle(conf.field, lang: store.lang).lowercased().contains(q)
+          || (conf.track ?? "").lowercased().contains(q)
+          || conf.meeting.lowercased().contains(q)
+          || conf.note.lowercased().contains(q)
+      }
+    }()
+
     if timeline.isEmpty {
       EmptySectionCard(
         icon: "calendar.badge.plus",
-        title: "还没有会议",
-        subtitle: "点击右下角 + 从 CCFDDL 目录筛选或手动添加"
+        title: L10n.text("还没有会议", "No Conferences Yet", lang: store.lang),
+        subtitle: L10n.text("点击右下角 + 从 CCFDDL 目录筛选或手动添加", "Click + below to browse CCFDDL or add manually", lang: store.lang)
       )
     } else {
-      ForEach(Shixu.TimingGroup.allCases, id: \.rawValue) { group in
-        let items = timeline.filter { $0.group == group }
-        if !items.isEmpty {
-          ConferenceSection(store: store, group: group, items: items)
+      if showConferenceSearch || !conferenceQuery.isEmpty {
+        HStack(spacing: 6) {
+          Image(systemName: "magnifyingglass")
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+          TextField(
+            L10n.text("筛选已关注会议、领域或轮次…", "Filter conferences, fields, tracks…", lang: store.lang),
+            text: $conferenceQuery
+          )
+          .textFieldStyle(.plain)
+          .font(.system(size: 12))
+          .focused($searchFocused)
+          .onKeyPress(.escape) {
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.88)) {
+              conferenceQuery = ""
+              showConferenceSearch = false
+              searchFocused = false
+            }
+            return .handled
+          }
+          if !conferenceQuery.isEmpty {
+            Button { conferenceQuery = "" } label: {
+              Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.text("清除筛选", "Clear filter", lang: store.lang))
+          }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(Palette.controlFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(Palette.hairline, lineWidth: 0.5)
+        )
+      }
+
+      if filteredTimeline.isEmpty {
+        EmptySectionCard(
+          icon: "magnifyingglass",
+          title: L10n.text("没有匹配的会议", "No Matching Conferences", lang: store.lang),
+          subtitle: L10n.text("试试修改关键词或清除筛选条件", "Try another keyword or clear the filter", lang: store.lang)
+        )
+      } else {
+        ForEach(Shixu.TimingGroup.allCases, id: \.rawValue) { group in
+          let items = filteredTimeline.filter { $0.group == group }
+          if !items.isEmpty {
+            ConferenceSection(store: store, group: group, items: items, forceExpand: !q.isEmpty)
+          }
         }
       }
     }
@@ -518,19 +622,25 @@ struct RootView: View {
     if store.data.subscriptions.isEmpty {
       EmptySectionCard(
         icon: "creditcard",
-        title: "还没有订阅",
-        subtitle: "点击右下角 + 添加订阅到期提醒"
+        title: L10n.text("还没有订阅", "No Subscriptions Yet", lang: store.lang),
+        subtitle: L10n.text("点击右下角 + 添加订阅到期提醒", "Click + below to track a renewal", lang: store.lang)
       )
     } else {
-      SubscriptionSummarySection(subscriptions: store.data.subscriptions, now: store.now)
+      SubscriptionSummarySection(
+        subscriptions: store.data.subscriptions,
+        now: store.now,
+        lang: store.lang,
+        timeZone: store.displayTimeZone,
+        locale: store.displayLocale
+      )
 
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         HStack {
-          Text("订阅项目")
+          Text(L10n.text("订阅项目", "Subscriptions", lang: store.lang))
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(.secondary)
           Spacer()
-          Text("\(store.data.subscriptions.count) 项")
+          Text(L10n.text("\(store.data.subscriptions.count) 项", "\(store.data.subscriptions.count)", lang: store.lang))
             .font(.system(size: 11))
             .foregroundStyle(.tertiary)
         }
@@ -557,20 +667,109 @@ struct RootView: View {
 
   var settings: some View {
     VStack(alignment: .leading, spacing: Palette.Spacing.xxl) {
-      // Section 1: Conference Reminders
+      // Section 0: General Preferences
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
-        Text("会议提醒")
+        Text(L10n.text("通用", "General", lang: store.lang))
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
 
         VStack(spacing: 0) {
           HStack {
-            Label("截稿前推送通知", systemImage: "calendar.badge.clock")
+            Label(L10n.text("界面语言", "Language", lang: store.lang), systemImage: "globe")
+              .font(.system(size: 12.5))
+            Spacer()
+            Picker(
+              "",
+              selection: Binding(
+                get: { store.langPref },
+                set: { pref in store.update { $0.language = pref } }
+              )
+            ) {
+              ForEach(AppLanguage.allCases) { option in
+                Text(option.label(in: store.lang)).tag(option)
+              }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .controlSize(.small)
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 8)
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          HStack {
+            Label(L10n.text("显示时区", "Display Time Zone", lang: store.lang), systemImage: "clock")
+              .font(.system(size: 12.5))
+            Spacer()
+            Picker(
+              "",
+              selection: Binding(
+                get: { store.tzPref },
+                set: { pref in store.update { $0.timeZonePreference = pref } }
+              )
+            ) {
+              ForEach(TimeZonePreference.allCases) { option in
+                Text(option.label(in: store.lang)).tag(option)
+              }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .controlSize(.small)
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 8)
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          HStack {
+            Label(L10n.text("开机自动启动", "Launch at Login", lang: store.lang), systemImage: "power.circle")
               .font(.system(size: 12.5))
             Spacer()
             Toggle(
-              "会议提醒",
+              L10n.text("开机自动启动", "Launch at Login", lang: store.lang),
+              isOn: Binding(
+                get: { store.launchAtLoginEnabled },
+                set: { store.setLaunchAtLogin($0) }
+              )
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 9)
+
+          if store.launchAtLoginRequiresApproval {
+            Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+            SettingsActionRow(
+              title: L10n.text("在系统设置中允许登录项", "Approve Login Item in Settings", lang: store.lang),
+              symbol: "exclamationmark.circle",
+              trailingText: L10n.text("待批准", "Pending", lang: store.lang),
+              trailingTint: Palette.warning
+            ) {
+              store.openLoginItemsSettings()
+            }
+          }
+        }
+        .cardSurface()
+      }
+
+      // Section 1: Conference Reminders
+      VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
+        Text(L10n.text("会议提醒", "Conference Reminders", lang: store.lang))
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(.secondary)
+          .padding(.horizontal, Palette.Spacing.xl)
+
+        VStack(spacing: 0) {
+          HStack {
+            Label(L10n.text("截稿前推送通知", "Deadline Notifications", lang: store.lang), systemImage: "calendar.badge.clock")
+              .font(.system(size: 12.5))
+            Spacer()
+            Toggle(
+              L10n.text("会议提醒", "Conference Reminders", lang: store.lang),
               isOn: Binding(
                 get: { store.data.conferenceEnabled },
                 set: { v in store.update { $0.conferenceEnabled = v } }
@@ -586,7 +785,7 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           HStack {
-            Text("全文截稿提前")
+            Text(L10n.text("全文截稿提前", "Full-Paper Lead Days", lang: store.lang))
               .font(.system(size: 12.5))
             Spacer()
             HStack(spacing: 5) {
@@ -601,7 +800,7 @@ struct RootView: View {
                     }
                   }
                 } label: {
-                  Text("\(day) 天")
+                  Text(L10n.text("\(day) 天", "\(day)d", lang: store.lang))
                     .font(.system(size: 11, weight: selected ? .semibold : .regular))
                     .foregroundStyle(selected ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
                     .padding(.horizontal, 9)
@@ -612,7 +811,7 @@ struct RootView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("提前 \(day) 天")
+                .accessibilityLabel(L10n.text("提前 \(day) 天", "\(day) days before", lang: store.lang))
                 .accessibilityAddTraits(selected ? .isSelected : [])
               }
             }
@@ -624,25 +823,31 @@ struct RootView: View {
         }
         .cardSurface()
 
-        Text("首次同步到截稿日期时提醒。摘要/注册、补充材料提前 1 天；睡眠或锁屏时暂缓，恢复使用后只补发仍有效的提醒。")
-          .font(.system(size: 10.5))
-          .foregroundStyle(.secondary)
-          .padding(.horizontal, Palette.Spacing.xl)
+        Text(
+          L10n.text(
+            "首次同步到截稿日期时提醒。摘要/注册、补充材料提前 1 天；睡眠或锁屏时暂缓，恢复使用后只补发仍有效的提醒。",
+            "Notifies once when a new deadline appears. Abstract and supplement remind 1 day ahead; missed alerts while asleep are caught up only if still relevant.",
+            lang: store.lang
+          )
+        )
+        .font(.system(size: 10.5))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Palette.Spacing.xl)
       }
 
       // Section 2: Subscription Reminders
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
-        Text("订阅提醒")
+        Text(L10n.text("订阅提醒", "Subscription Reminders", lang: store.lang))
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
 
         HStack {
-          Label("到期前一天使用 Mac 时提醒", systemImage: "creditcard")
+          Label(L10n.text("到期前一天使用 Mac 时提醒", "Remind 1 Day Before Renewal", lang: store.lang), systemImage: "creditcard")
             .font(.system(size: 12.5))
           Spacer()
           Toggle(
-            "订阅提醒",
+            L10n.text("订阅提醒", "Subscription Reminders", lang: store.lang),
             isOn: Binding(
               get: { store.data.subscriptionEnabled },
               set: { v in store.update { $0.subscriptionEnabled = v } }
@@ -656,23 +861,23 @@ struct RootView: View {
         .padding(.vertical, 9)
         .cardSurface()
 
-        Text("到期当天在订阅卡片内手动确认是否续费")
+        Text(L10n.text("到期当天在订阅卡片内手动确认是否续费", "Confirm renewal manually on the due date inside the subscription card", lang: store.lang))
           .font(.system(size: 10.5))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
       }
 
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
-        Text("会议数据")
+        Text(L10n.text("会议数据", "Conference Data", lang: store.lang))
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
 
         VStack(spacing: 0) {
           SettingsActionRow(
-            title: "筛选与管理会议",
+            title: L10n.text("筛选与管理会议", "Browse & Manage Conferences", lang: store.lang),
             symbol: "line.3.horizontal.decrease.circle",
-            trailingText: "已关注 \(store.trackedSeriesKeys.count) 个"
+            trailingText: L10n.text("已关注 \(store.trackedSeriesKeys.count) 个", "\(store.trackedSeriesKeys.count) tracked", lang: store.lang)
           ) {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
               previousSection = 2
@@ -682,14 +887,18 @@ struct RootView: View {
 
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
-          SettingsActionRow(title: "立即同步 CCFDDL", symbol: "arrow.clockwise", trailingText: store.ccfddlStatus) {
+          SettingsActionRow(
+            title: L10n.text("立即同步 CCFDDL", "Sync CCFDDL Now", lang: store.lang),
+            symbol: "arrow.clockwise",
+            trailingText: store.ccfddlStatus
+          ) {
             Task { await store.refreshConferenceFeed(force: true) }
           }
           .disabled(store.ccfddlSyncing || store.blocked)
         }
         .cardSurface()
 
-        Text("仅同步已关注的会议 · 已截止会议保留 30 天")
+        Text(L10n.text("仅同步已关注的会议 · 已截止会议保留 30 天", "Only tracked conferences are synced · Past deadlines stay for 30 days", lang: store.lang))
           .font(.system(size: 10.5))
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
@@ -699,9 +908,11 @@ struct RootView: View {
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         VStack(spacing: 0) {
           SettingsActionRow(
-            title: "检查通知权限",
+            title: L10n.text("检查通知权限", "Notification Permission", lang: store.lang),
             symbol: "bell.badge",
-            trailingText: store.notificationAllowed ? "已开启" : "去开启",
+            trailingText: store.notificationAllowed
+              ? L10n.text("已开启", "Enabled", lang: store.lang)
+              : L10n.text("去开启", "Open Settings", lang: store.lang),
             trailingTint: store.notificationAllowed ? Palette.accent : Palette.warning
           ) {
             Task {
@@ -715,7 +926,16 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           SettingsActionRow(
-            title: "导出资料…",
+            title: L10n.text("导出日历 (.ics)…", "Export Calendar (.ics)…", lang: store.lang),
+            symbol: "calendar.badge.plus"
+          ) {
+            EditorPresenter.shared.exportCalendar(store: store)
+          }
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          SettingsActionRow(
+            title: L10n.text("导出备份 (.json)…", "Export Backup (.json)…", lang: store.lang),
             symbol: "square.and.arrow.up"
           ) {
             EditorPresenter.shared.export(store: store)
@@ -724,7 +944,31 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           SettingsActionRow(
-            title: "退出 DeadLine",
+            title: L10n.text("导入备份…", "Import Backup…", lang: store.lang),
+            symbol: "square.and.arrow.down"
+          ) {
+            EditorPresenter.shared.importBackup(store: store)
+          }
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          SettingsActionRow(
+            title: L10n.text("检查更新", "Check for Updates", lang: store.lang),
+            symbol: "arrow.down.circle",
+            trailingText: updateTrailingText,
+            trailingTint: updateTrailingTint
+          ) {
+            if case .available(_, let url) = store.updateState {
+              NSWorkspace.shared.open(url)
+            } else {
+              Task { await store.checkForUpdates() }
+            }
+          }
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          SettingsActionRow(
+            title: L10n.text("退出 DeadLine", "Quit DeadLine", lang: store.lang),
             symbol: "power",
             destructive: true
           ) {
@@ -733,11 +977,40 @@ struct RootView: View {
         }
         .cardSurface()
 
-        Text("会议日期核验于 \(store.data.catalog.verifiedOn)")
-          .font(.system(size: 10.5))
-          .foregroundStyle(.tertiary)
-          .padding(.horizontal, Palette.Spacing.xl)
+        Text(
+          L10n.text(
+            "会议日期核验于 \(store.data.catalog.verifiedOn) · v\(store.currentVersion)",
+            "Dates verified \(store.data.catalog.verifiedOn) · v\(store.currentVersion)",
+            lang: store.lang
+          )
+        )
+        .font(.system(size: 10.5))
+        .foregroundStyle(.tertiary)
+        .padding(.horizontal, Palette.Spacing.xl)
       }
+    }
+  }
+
+  private var updateTrailingText: String {
+    switch store.updateState {
+    case .idle:
+      return "v\(store.currentVersion)"
+    case .checking:
+      return L10n.text("检查中…", "Checking…", lang: store.lang)
+    case .upToDate:
+      return L10n.text("已是最新 v\(store.currentVersion)", "Up to date (v\(store.currentVersion))", lang: store.lang)
+    case .available(let tag, _):
+      return L10n.text("发现 \(tag) ↗", "\(tag) available ↗", lang: store.lang)
+    case .failed:
+      return L10n.text("检查失败", "Check failed", lang: store.lang)
+    }
+  }
+
+  private var updateTrailingTint: Color {
+    switch store.updateState {
+    case .available: return Palette.accent
+    case .failed: return Palette.warning
+    default: return .secondary
     }
   }
 }
@@ -810,18 +1083,22 @@ struct ConferenceSection: View {
   let store: ReminderStore
   let group: Shixu.TimingGroup
   let items: [Shixu.ConferenceTiming]
+  var forceExpand: Bool = false
   @State private var expanded: Bool
   @State private var hoveringHeader = false
 
-  init(store: ReminderStore, group: Shixu.TimingGroup, items: [Shixu.ConferenceTiming]) {
+  init(store: ReminderStore, group: Shixu.TimingGroup, items: [Shixu.ConferenceTiming], forceExpand: Bool = false) {
     self.store = store
     self.group = group
     self.items = items
+    self.forceExpand = forceExpand
     _expanded = State(initialValue: group == .upcoming)
   }
 
+  private var isExpanded: Bool { expanded || forceExpand }
+
   var title: String {
-    group == .upcoming ? "即将截止" : (group == .pending ? "待公布" : "已截止")
+    group.title(lang: store.lang)
   }
 
   var body: some View {
@@ -843,7 +1120,7 @@ struct ConferenceSection: View {
           Image(systemName: "chevron.right")
             .font(.system(size: 9.5, weight: .semibold))
             .foregroundStyle(.tertiary)
-            .rotationEffect(.degrees(expanded ? 90 : 0))
+            .rotationEffect(.degrees(isExpanded ? 90 : 0))
         }
         .padding(.horizontal, Palette.Spacing.xl)
         .padding(.vertical, 3)
@@ -855,9 +1132,15 @@ struct ConferenceSection: View {
       }
       .buttonStyle(.plain)
       .onHover { hoveringHeader = $0 }
-      .accessibilityLabel(title + "，" + (expanded ? "收起" : "展开") + "，\(items.count) 场会议")
+      .accessibilityLabel(
+        L10n.text(
+          "\(title)，\(isExpanded ? "收起" : "展开")，\(items.count) 场会议",
+          "\(title), \(isExpanded ? "collapse" : "expand"), \(items.count) conferences",
+          lang: store.lang
+        )
+      )
 
-      if expanded {
+      if isExpanded {
         VStack(spacing: 0) {
           ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             ConferenceRow(store: store, item: item)
@@ -901,16 +1184,24 @@ struct ConferenceRow: View {
   }
 
   private var countdownText: String {
-    guard let date = item.date else { return "待公布" }
+    guard let date = item.date else { return L10n.text("待公布", "TBA", lang: store.lang) }
     if item.group == .upcoming {
       let diff = date.timeIntervalSince(store.now)
       if diff < 172800 && diff > 0 {
-        let parts = Shixu.countdown(date, now: store.now)
+        let parts = Shixu.countdown(date, now: store.now, lang: store.lang)
         return parts.1.isEmpty ? parts.0 : "\(parts.0) \(parts.1)"
       }
-      return Shixu.compactCountdown(date, now: store.now)
+      return Shixu.compactCountdown(date, now: store.now, lang: store.lang)
     }
-    return "已截止"
+    return L10n.text("已截止", "Passed", lang: store.lang)
+  }
+
+  private var trackLabel: String {
+    (item.conference.track ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  private var localizedField: String {
+    L10n.fieldTitle(item.conference.field, lang: store.lang)
   }
 
   var body: some View {
@@ -921,22 +1212,32 @@ struct ConferenceRow: View {
         }
       } label: {
         VStack(alignment: .leading, spacing: 6) {
-          // Row 1: Conference name + year + stage badge + countdown
+          // Row 1: Conference name + year + stage/track badge + countdown
           HStack(alignment: .center, spacing: 6) {
             Text(item.conference.name)
               .font(.system(size: 13.5, weight: .semibold))
               .foregroundStyle(item.group == .past ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
               .lineLimit(1)
+              .layoutPriority(2)
 
             Text(String(item.conference.year))
               .font(.system(size: 11, design: .rounded))
               .monospacedDigit()
               .foregroundStyle(.secondary)
+              .fixedSize()
 
             if let title = item.milestone?.title {
-              PlanBadge(text: title)
-            } else if !item.conference.field.isEmpty {
-              PlanBadge(text: item.conference.field)
+              PlanBadge(text: L10n.milestoneTitle(title, lang: store.lang))
+                .fixedSize()
+            } else if !localizedField.isEmpty {
+              PlanBadge(text: localizedField)
+                .fixedSize()
+            }
+
+            if !trackLabel.isEmpty {
+              PlanBadge(text: trackLabel, tint: Palette.accent)
+                .frame(maxWidth: 92, alignment: .leading)
+                .help(trackLabel)
             }
 
             if store.data.muted.contains(item.id) {
@@ -952,6 +1253,8 @@ struct ConferenceRow: View {
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(item.group == .upcoming ? AnyShapeStyle(severityColor) : AnyShapeStyle(.tertiary))
+                .fixedSize()
+                .layoutPriority(1)
             }
 
             Image(systemName: "chevron.down")
@@ -964,7 +1267,7 @@ struct ConferenceRow: View {
           if item.group == .upcoming, let date = item.date {
             HStack(spacing: 10) {
               LevelBar(fill: proximityFill, tint: severityColor)
-              Text(Shixu.dateText(date, "MM.dd HH:mm"))
+              Text(Shixu.dateText(date, "MM.dd HH:mm", timeZone: store.displayTimeZone, locale: store.displayLocale))
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .fixedSize()
@@ -972,18 +1275,18 @@ struct ConferenceRow: View {
           } else {
             HStack(spacing: 6) {
               if let date = item.date {
-                Text(Shixu.dateText(date, "yyyy.MM.dd HH:mm"))
+                Text(Shixu.dateText(date, "yyyy.MM.dd HH:mm", timeZone: store.displayTimeZone, locale: store.displayLocale))
                   .font(.system(size: 10.5, design: .monospaced))
                   .foregroundStyle(.tertiary)
               } else {
-                Text(item.conference.meeting.isEmpty ? "投稿日期待公布" : item.conference.meeting)
+                Text(item.conference.meeting.isEmpty ? L10n.text("投稿日期待公布", "Dates TBA", lang: store.lang) : item.conference.meeting)
                   .font(.system(size: 11))
                   .foregroundStyle(.secondary)
                   .lineLimit(1)
               }
               Spacer()
-              if !item.conference.field.isEmpty && item.milestone != nil {
-                Text(item.conference.field)
+              if !localizedField.isEmpty && item.milestone != nil {
+                Text(localizedField)
                   .font(.system(size: 10.5))
                   .foregroundStyle(.tertiary)
               }
@@ -993,7 +1296,7 @@ struct ConferenceRow: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(item.conference.displayName + "，" + (expanded ? "收起" : "展开"))
+      .accessibilityLabel(item.conference.displayName + (expanded ? L10n.text("，收起", ", collapse", lang: store.lang) : L10n.text("，展开", ", expand", lang: store.lang)))
 
       if expanded {
         VStack(alignment: .leading, spacing: 8) {
@@ -1025,29 +1328,36 @@ struct ConferenceRow: View {
                 }
                 .frame(width: 11)
 
-                Text(stage.label)
+                Text(L10n.stageLabel(stage.id, fallback: stage.label, lang: store.lang))
                   .font(.system(size: 11, weight: isNext ? .medium : .regular))
                   .foregroundStyle(isNext ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
 
                 Spacer(minLength: 4)
 
                 if let m = milestone, let date = m.date {
-                  Text(Shixu.dateText(date, "yyyy.MM.dd HH:mm"))
+                  Text(Shixu.dateText(date, "yyyy.MM.dd HH:mm", timeZone: store.displayTimeZone, locale: store.displayLocale))
                     .font(.system(size: 10.5, weight: isNext ? .medium : .regular, design: .monospaced))
                     .foregroundStyle(isNext ? AnyShapeStyle(severityColor) : AnyShapeStyle(.secondary))
                     .strikethrough(isPassed)
                     .help(m.original)
                 } else {
-                  Text("待公布")
+                  Text(L10n.text("待公布", "TBA", lang: store.lang))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.tertiary)
-                    .help(stage.note)
+                    .help(L10n.stageNote(stage.note, lang: store.lang))
                 }
               }
             }
           }
           .padding(9)
           .background(Palette.controlFill.opacity(0.65), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+          if !trackLabel.isEmpty {
+            Label(trackLabel, systemImage: "flag")
+              .font(.system(size: 11))
+              .foregroundStyle(Palette.accent)
+              .fixedSize(horizontal: false, vertical: true)
+          }
 
           if !item.conference.meeting.isEmpty {
             Label(item.conference.meeting, systemImage: "mappin.and.ellipse")
@@ -1067,7 +1377,7 @@ struct ConferenceRow: View {
             if !item.conference.source.isEmpty, let url = URL(string: item.conference.source) {
               Link(destination: url) {
                 HStack(spacing: 3) {
-                  Text("官网")
+                  Text(L10n.text("官网", "Website", lang: store.lang))
                   Image(systemName: "arrow.up.right")
                     .font(.system(size: 9, weight: .semibold))
                 }
@@ -1086,7 +1396,9 @@ struct ConferenceRow: View {
               }
             } label: {
               Label(
-                store.data.muted.contains(item.id) ? "恢复提醒" : "静音",
+                store.data.muted.contains(item.id)
+                  ? L10n.text("恢复提醒", "Unmute", lang: store.lang)
+                  : L10n.text("静音", "Mute", lang: store.lang),
                 systemImage: store.data.muted.contains(item.id) ? "bell" : "bell.slash"
               )
             }
@@ -1095,7 +1407,7 @@ struct ConferenceRow: View {
             Button {
               EditorPresenter.shared.conference(store: store, item: item.conference)
             } label: {
-              Label("编辑", systemImage: "pencil")
+              Label(L10n.text("编辑", "Edit", lang: store.lang), systemImage: "pencil")
             }
             .buttonStyle(QuietButton())
           }
@@ -1108,6 +1420,54 @@ struct ConferenceRow: View {
     .padding(.vertical, 10)
     .background(hovering ? Palette.cardHover : Color.clear)
     .onHover { hovering = $0 }
+    .contextMenu {
+      if let date = item.date, let milestone = item.milestone {
+        Button {
+          let tzLabel = store.tzPref.footerLabel(in: store.lang)
+          let localTime = Shixu.dateText(date, "yyyy.MM.dd HH:mm", timeZone: store.displayTimeZone, locale: store.displayLocale)
+          let stageTitle = L10n.milestoneTitle(milestone.title, lang: store.lang)
+          let summary = "\(item.conference.displayName) · \(stageTitle) · \(localTime) \(tzLabel) (\(milestone.original))"
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(summary, forType: .string)
+        } label: {
+          Label(L10n.text("复制截稿时间", "Copy Deadline", lang: store.lang), systemImage: "doc.on.doc")
+        }
+      }
+      if !item.conference.source.isEmpty, let url = URL(string: item.conference.source) {
+        Button {
+          NSWorkspace.shared.open(url)
+        } label: {
+          Label(L10n.text("打开官网", "Open Website", lang: store.lang), systemImage: "safari")
+        }
+      }
+      Button {
+        store.update { d in
+          if d.muted.contains(item.id) { d.muted.remove(item.id) }
+          else { d.muted.insert(item.id) }
+        }
+      } label: {
+        Label(
+          store.data.muted.contains(item.id)
+            ? L10n.text("恢复提醒", "Unmute", lang: store.lang)
+            : L10n.text("静音", "Mute", lang: store.lang),
+          systemImage: store.data.muted.contains(item.id) ? "bell" : "bell.slash"
+        )
+      }
+      Button {
+        EditorPresenter.shared.conference(store: store, item: item.conference)
+      } label: {
+        Label(L10n.text("编辑会议", "Edit Conference", lang: store.lang), systemImage: "pencil")
+      }
+      Divider()
+      Button(role: .destructive) {
+        store.update { d in
+          d.catalog.conferences.removeAll { $0.id == item.id }
+          d.muted.remove(item.id)
+        }
+      } label: {
+        Label(L10n.text("取消关注", "Remove", lang: store.lang), systemImage: "trash")
+      }
+    }
   }
 }
 
@@ -1116,6 +1476,9 @@ struct ConferenceRow: View {
 private struct SubscriptionSummarySection: View {
   let subscriptions: [Subscription]
   let now: Date
+  let lang: AppLanguage
+  let timeZone: TimeZone
+  let locale: Locale
 
   var activeSubscriptions: [Subscription] {
     subscriptions.filter { $0.status == "active" }
@@ -1128,13 +1491,14 @@ private struct SubscriptionSummarySection: View {
 
   var nextRenewalText: String? {
     guard let next = activeSubscriptions.min(by: { $0.nextRenewal < $1.nextRenewal }) else { return nil }
-    return Shixu.dateText(next.nextRenewal, "M月d日")
+    let subZone = TimeZone(identifier: next.timeZone) ?? timeZone
+    return Shixu.dateText(next.nextRenewal, lang.isChinese ? "M月d日" : "MMM d", timeZone: subZone, locale: locale)
   }
 
   var body: some View {
     HStack(alignment: .center, spacing: 10) {
       VStack(alignment: .leading, spacing: 3) {
-        Text("月均订阅支出")
+        Text(L10n.text("月均订阅支出", "Monthly Spend", lang: lang))
           .font(.system(size: 11, weight: .medium))
           .foregroundStyle(.secondary)
         if totals.isEmpty {
@@ -1164,11 +1528,11 @@ private struct SubscriptionSummarySection: View {
           Circle()
             .fill(activeSubscriptions.isEmpty ? Color.secondary : Palette.accent)
             .frame(width: 6, height: 6)
-          Text("生效中 \(activeSubscriptions.count) 项")
+          Text(L10n.text("生效中 \(activeSubscriptions.count) 项", "\(activeSubscriptions.count) active", lang: lang))
             .font(.system(size: 11.5, weight: .medium))
         }
         if let nextDate = nextRenewalText {
-          Text("下次续费 \(nextDate)")
+          Text(L10n.text("下次续费 \(nextDate)", "Next renewal \(nextDate)", lang: lang))
             .font(.system(size: 10.5))
             .foregroundStyle(.secondary)
         }
@@ -1188,10 +1552,13 @@ struct SubscriptionRow: View {
 
   var status: String {
     guard item.status == "active" else {
-      return item.status == "expired" ? "已过期" : (item.status == "cancelled" ? "已取消" : "已暂停")
+      return L10n.statusTitle(item.status, lang: store.lang)
     }
     let days = item.daysUntilRenewal(at: store.now)
-    return days < 0 ? "到期待确认" : (days == 0 ? "今日到期" : (days == 1 ? "明日到期" : "\(days) 天后到期"))
+    if days < 0 { return L10n.text("到期待确认", "Needs Review", lang: store.lang) }
+    if days == 0 { return L10n.text("今日到期", "Due Today", lang: store.lang) }
+    if days == 1 { return L10n.text("明日到期", "Due Tomorrow", lang: store.lang) }
+    return L10n.text("\(days) 天后到期", "In \(days) days", lang: store.lang)
   }
 
   private var severityColor: Color {
@@ -1218,6 +1585,10 @@ struct SubscriptionRow: View {
     return max(0.08, min(1.0 - min(remaining / totalDays, 1.0), 0.98))
   }
 
+  private var itemTimeZone: TimeZone {
+    TimeZone(identifier: item.timeZone) ?? store.displayTimeZone
+  }
+
   var body: some View {
     let needsDecision = item.needsRenewalDecision(at: store.now)
     VStack(alignment: .leading, spacing: 9) {
@@ -1233,7 +1604,11 @@ struct SubscriptionRow: View {
               .foregroundStyle(item.status == "active" ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
               .lineLimit(1)
 
-            PlanBadge(text: item.cycle == .custom ? "每 \(item.customDays) 天" : item.cycle.title)
+            PlanBadge(
+              text: item.cycle == .custom
+                ? L10n.text("每 \(item.customDays) 天", "Every \(item.customDays)d", lang: store.lang)
+                : item.cycle.title(lang: store.lang)
+            )
 
             Spacer(minLength: 4)
 
@@ -1256,7 +1631,7 @@ struct SubscriptionRow: View {
             if item.status == "active" {
               LevelBar(fill: cycleFill, tint: severityColor)
             } else {
-              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd"))
+              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd", timeZone: itemTimeZone, locale: store.displayLocale))
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(.tertiary)
               Spacer()
@@ -1270,16 +1645,16 @@ struct SubscriptionRow: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(item.name + "，" + (expanded ? "收起" : "展开"))
+      .accessibilityLabel(item.name + (expanded ? L10n.text("，收起", ", collapse", lang: store.lang) : L10n.text("，展开", ", expand", lang: store.lang)))
 
       if expanded {
         VStack(alignment: .leading, spacing: 7) {
           VStack(alignment: .leading, spacing: 5) {
             HStack {
-              Text("到期日期")
+              Text(L10n.text("到期日期", "Renewal Date", lang: store.lang))
                 .foregroundStyle(.secondary)
               Spacer()
-              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd"))
+              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd", timeZone: itemTimeZone, locale: store.displayLocale))
                 .font(.system(size: 11, design: .monospaced))
             }
             if !item.details.isEmpty {
@@ -1299,14 +1674,14 @@ struct SubscriptionRow: View {
               Button {
                 store.decide(item, renewed: true)
               } label: {
-                Label("记录续费", systemImage: "arrow.clockwise")
+                Label(L10n.text("记录续费", "Mark Renewed", lang: store.lang), systemImage: "arrow.clockwise")
               }
               .buttonStyle(QuietButton())
             }
             Button {
               EditorPresenter.shared.subscription(store: store, item: item)
             } label: {
-              Label("编辑订阅", systemImage: "pencil")
+              Label(L10n.text("编辑订阅", "Edit", lang: store.lang), systemImage: "pencil")
             }
             .buttonStyle(QuietButton())
           }
@@ -1318,13 +1693,13 @@ struct SubscriptionRow: View {
         HStack(spacing: 8) {
           HStack(spacing: 5) {
             Circle().fill(Palette.critical).frame(width: 6, height: 6)
-            Text("到期确认续费")
+            Text(L10n.text("到期确认续费", "Confirm Renewal", lang: store.lang))
               .font(.system(size: 11, weight: .medium))
           }
           Spacer()
-          Button("未续费") { store.decide(item, renewed: false) }
+          Button(L10n.text("未续费", "Not Renewed", lang: store.lang)) { store.decide(item, renewed: false) }
             .buttonStyle(QuietButton())
-          Button("已续费") { store.decide(item, renewed: true) }
+          Button(L10n.text("已续费", "Renewed", lang: store.lang)) { store.decide(item, renewed: true) }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
             .tint(Palette.accent)
@@ -1338,6 +1713,26 @@ struct SubscriptionRow: View {
     .padding(.vertical, 10)
     .background(hovering ? Palette.cardHover : Color.clear)
     .onHover { hovering = $0 }
+    .contextMenu {
+      if needsDecision || item.status == "expired" {
+        Button {
+          store.decide(item, renewed: true)
+        } label: {
+          Label(L10n.text("标记已续费", "Mark Renewed", lang: store.lang), systemImage: "arrow.clockwise")
+        }
+      }
+      Button {
+        EditorPresenter.shared.subscription(store: store, item: item)
+      } label: {
+        Label(L10n.text("编辑订阅", "Edit Subscription", lang: store.lang), systemImage: "pencil")
+      }
+      Divider()
+      Button(role: .destructive) {
+        store.update { $0.subscriptions.removeAll { $0.id == item.id } }
+      } label: {
+        Label(L10n.text("删除订阅", "Delete", lang: store.lang), systemImage: "trash")
+      }
+    }
   }
 }
 
@@ -1375,6 +1770,7 @@ struct ConferenceCatalogView: View {
   @State private var selectedRank = "ALL"
   @State private var selectedSub = "ALL"
   @State private var allItems: [CCFDDL.DirectoryItem] = []
+  @FocusState private var catalogSearchFocused: Bool
 
   private var trimmedQuery: String {
     query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1397,6 +1793,8 @@ struct ConferenceCatalogView: View {
           || item.description.lowercased().contains(q)
           || item.fieldName.lowercased().contains(q)
           || item.shortFieldName.lowercased().contains(q)
+          || CCFDDL.domainFullTitle(item.sub, lang: .en).lowercased().contains(q)
+          || CCFDDL.domainShortTitle(item.sub, lang: .en).lowercased().contains(q)
           || item.sub.lowercased().contains(q)
         if !hit { return false }
       }
@@ -1419,9 +1817,17 @@ struct ConferenceCatalogView: View {
         Image(systemName: "magnifyingglass")
           .font(.system(size: 11.5, weight: .medium))
           .foregroundStyle(.secondary)
-        TextField("搜索会议简称、全称或方向…", text: $query)
+        TextField(L10n.text("搜索会议简称、全称或方向…", "Search venue, full name, or field…", lang: store.lang), text: $query)
           .textFieldStyle(.plain)
           .font(.system(size: 12))
+          .focused($catalogSearchFocused)
+          .onKeyPress(.escape) {
+            if !query.isEmpty {
+              query = ""
+              return .handled
+            }
+            return .ignored
+          }
         if !query.isEmpty {
           Button { query = "" } label: {
             Image(systemName: "xmark.circle.fill")
@@ -1429,7 +1835,7 @@ struct ConferenceCatalogView: View {
               .foregroundStyle(.tertiary)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("清除搜索")
+          .accessibilityLabel(L10n.text("清除搜索", "Clear search", lang: store.lang))
         }
       }
       .padding(.horizontal, 9)
@@ -1442,20 +1848,20 @@ struct ConferenceCatalogView: View {
 
       // CCF Rank & Watchlist filter row
       HStack(spacing: 5) {
-        FilterChip(title: "全部", selected: selectedRank == "ALL") { selectedRank = "ALL" }
+        FilterChip(title: L10n.text("全部", "All", lang: store.lang), selected: selectedRank == "ALL") { selectedRank = "ALL" }
         FilterChip(title: "CCF A", selected: selectedRank == "A") { selectedRank = "A" }
         FilterChip(title: "CCF B", selected: selectedRank == "B") { selectedRank = "B" }
         FilterChip(title: "CCF C", selected: selectedRank == "C") { selectedRank = "C" }
         Spacer(minLength: 2)
-        FilterChip(title: "已关注", selected: selectedRank == "TRACKED") { selectedRank = "TRACKED" }
+        FilterChip(title: L10n.text("已关注", "Tracked", lang: store.lang), selected: selectedRank == "TRACKED") { selectedRank = "TRACKED" }
       }
 
       // Research domain horizontal chips
       ScrollView(.horizontal) {
         HStack(spacing: 5) {
-          FilterChip(title: "全部方向", selected: selectedSub == "ALL") { selectedSub = "ALL" }
+          FilterChip(title: L10n.text("全部方向", "All Fields", lang: store.lang), selected: selectedSub == "ALL") { selectedSub = "ALL" }
           ForEach(CCFDDL.domains) { domain in
-            FilterChip(title: domain.shortTitle, selected: selectedSub == domain.code) {
+            FilterChip(title: domain.shortTitle(lang: store.lang), selected: selectedSub == domain.code) {
               selectedSub = domain.code
             }
           }
@@ -1465,9 +1871,15 @@ struct ConferenceCatalogView: View {
 
       // Status strip
       HStack(spacing: 6) {
-        Text("共 \(filteredItems.count) 个会议 · 已关注 \(store.trackedSeriesKeys.count) 个")
-          .font(.system(size: 10.5))
-          .foregroundStyle(.secondary)
+        Text(
+          L10n.text(
+            "共 \(filteredItems.count) 个会议 · 已关注 \(store.trackedSeriesKeys.count) 个",
+            "\(filteredItems.count) venues · \(store.trackedSeriesKeys.count) tracked",
+            lang: store.lang
+          )
+        )
+        .font(.system(size: 10.5))
+        .foregroundStyle(.secondary)
         Spacer()
         Button {
           Task {
@@ -1478,8 +1890,12 @@ struct ConferenceCatalogView: View {
           HStack(spacing: 3) {
             Image(systemName: "arrow.clockwise")
               .font(.system(size: 9.5, weight: .semibold))
-            Text(store.directoryLoading ? "加载中…" : "刷新目录")
-              .font(.system(size: 10.5, weight: .medium))
+            Text(
+              store.directoryLoading
+                ? L10n.text("加载中…", "Loading…", lang: store.lang)
+                : L10n.text("刷新目录", "Refresh", lang: store.lang)
+            )
+            .font(.system(size: 10.5, weight: .medium))
           }
           .foregroundStyle(Palette.accent)
         }
@@ -1493,7 +1909,7 @@ struct ConferenceCatalogView: View {
         VStack(spacing: 8) {
           ProgressView()
             .controlSize(.small)
-          Text("正在加载 CCFDDL 会议目录…")
+          Text(L10n.text("正在加载 CCFDDL 会议目录…", "Loading CCFDDL directory…", lang: store.lang))
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
         }
@@ -1504,19 +1920,19 @@ struct ConferenceCatalogView: View {
           Image(systemName: "wifi.exclamationmark")
             .font(.system(size: 18, weight: .light))
             .foregroundStyle(.secondary)
-          Text(store.directoryError ?? "未能加载目录")
+          Text(store.directoryError ?? L10n.text("未能加载目录", "Failed to load directory", lang: store.lang))
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
           HStack(spacing: 8) {
-            Button("重试") {
+            Button(L10n.text("重试", "Retry", lang: store.lang)) {
               Task {
                 await store.loadDirectory(force: true)
                 rebuildItems()
               }
             }
             .buttonStyle(QuietButton())
-            Button("手动新建") {
+            Button(L10n.text("手动新建", "Add Custom", lang: store.lang)) {
               EditorPresenter.shared.conference(store: store, item: nil, initialName: trimmedQuery)
             }
             .buttonStyle(QuietButton())
@@ -1530,13 +1946,17 @@ struct ConferenceCatalogView: View {
           Image(systemName: "magnifyingglass")
             .font(.system(size: 18, weight: .light))
             .foregroundStyle(.secondary)
-          Text("没有匹配的会议")
+          Text(L10n.text("没有匹配的会议", "No Matching Conferences", lang: store.lang))
             .font(.system(size: 12.5, weight: .medium))
-          Text(trimmedQuery.isEmpty ? "试试切换 CCF 等级或研究方向" : "CCFDDL 未收录该名称，也可以手动新建")
-            .font(.system(size: 10.5))
-            .foregroundStyle(.secondary)
+          Text(
+            trimmedQuery.isEmpty
+              ? L10n.text("试试切换 CCF 等级或研究方向", "Try another CCF rank or research field", lang: store.lang)
+              : L10n.text("CCFDDL 未收录该名称，也可以手动新建", "Not found in CCFDDL — you can add it manually", lang: store.lang)
+          )
+          .font(.system(size: 10.5))
+          .foregroundStyle(.secondary)
           if !trimmedQuery.isEmpty {
-            Button("手动新建「\(trimmedQuery)」") {
+            Button(L10n.text("手动新建「\(trimmedQuery)」", "Add “\(trimmedQuery)”", lang: store.lang)) {
               EditorPresenter.shared.conference(store: store, item: nil, initialName: trimmedQuery)
             }
             .buttonStyle(QuietButton())
@@ -1550,6 +1970,7 @@ struct ConferenceCatalogView: View {
           LazyVStack(spacing: 0) {
             ForEach(Array(filteredItems.enumerated()), id: \.element.id) { index, item in
               DirectoryConferenceRow(
+                store: store,
                 item: item,
                 tracked: store.isTracking(seriesKey: item.id),
                 onToggle: { store.toggleTracking(item.series) }
@@ -1580,6 +2001,7 @@ struct ConferenceCatalogView: View {
 }
 
 private struct DirectoryConferenceRow: View {
+  let store: ReminderStore
   let item: CCFDDL.DirectoryItem
   let tracked: Bool
   let onToggle: () -> Void
@@ -1595,11 +2017,14 @@ private struct DirectoryConferenceRow: View {
   }
 
   private var deadlineHint: String {
-    guard let date = item.nextDeadline else { return "待公布" }
-    return Shixu.dateText(date, "MM.dd") + " 截稿"
+    guard let date = item.nextDeadline else { return L10n.text("待公布", "TBA", lang: store.lang) }
+    let d = Shixu.dateText(date, "MM.dd", timeZone: store.displayTimeZone, locale: store.displayLocale)
+    return L10n.text("\(d) 截稿", "Due \(d)", lang: store.lang)
   }
 
   var body: some View {
+    let shortField = CCFDDL.domainShortTitle(item.sub, lang: store.lang)
+    let fullField = CCFDDL.domainFullTitle(item.sub, lang: store.lang)
     HStack(alignment: .center, spacing: 8) {
       VStack(alignment: .leading, spacing: 3.5) {
         HStack(spacing: 5) {
@@ -1612,13 +2037,13 @@ private struct DirectoryConferenceRow: View {
             PlanBadge(text: "CCF \(item.ccfRank)", tint: rankTint)
           }
 
-          if !item.shortFieldName.isEmpty {
-            PlanBadge(text: item.shortFieldName)
+          if !shortField.isEmpty {
+            PlanBadge(text: shortField)
           }
         }
 
         HStack(spacing: 6) {
-          Text(item.description.isEmpty ? item.fieldName : item.description)
+          Text(item.description.isEmpty ? fullField : item.description)
             .font(.system(size: 10.5))
             .foregroundStyle(.secondary)
             .lineLimit(1)
@@ -1635,8 +2060,12 @@ private struct DirectoryConferenceRow: View {
         HStack(spacing: 3) {
           Image(systemName: tracked ? (hoveringAction ? "xmark" : "checkmark") : "plus")
             .font(.system(size: 9, weight: .bold))
-          Text(tracked ? (hoveringAction ? "取消" : "已关注") : "关注")
-            .font(.system(size: 10.5, weight: .medium))
+          Text(
+            tracked
+              ? (hoveringAction ? L10n.text("取消", "Remove", lang: store.lang) : L10n.text("已关注", "Tracked", lang: store.lang))
+              : L10n.text("关注", "Track", lang: store.lang)
+          )
+          .font(.system(size: 10.5, weight: .medium))
         }
         .foregroundStyle(
           tracked
@@ -1655,7 +2084,7 @@ private struct DirectoryConferenceRow: View {
       }
       .buttonStyle(.plain)
       .onHover { hoveringAction = $0 }
-      .accessibilityLabel(tracked ? "取消关注 \(item.title)" : "关注 \(item.title)")
+      .accessibilityLabel(tracked ? L10n.text("取消关注 \(item.title)", "Untrack \(item.title)", lang: store.lang) : L10n.text("关注 \(item.title)", "Track \(item.title)", lang: store.lang))
     }
     .padding(.horizontal, Palette.Spacing.xl)
     .padding(.vertical, 8.5)

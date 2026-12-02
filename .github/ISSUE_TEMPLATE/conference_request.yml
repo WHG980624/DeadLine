@@ -1,0 +1,26 @@
+name: Conference / Sync Request
+description: Request support for a conference series or report a CCFDDL parsing/track issue
+title: "[Conference]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: venue
+    attributes:
+      label: Conference Name & Year
+      placeholder: e.g. NeurIPS 2027
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Official CFP or CCFDDL URL
+      placeholder: https://...
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Share missing tracks/rounds, timezone notes, or parsed deadline discrepancies.
+    validations:
+      required: true
