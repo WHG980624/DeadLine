@@ -1,121 +1,121 @@
-**English** · [简体中文](README.zh-CN.md)
+**简体中文** · [English](README.en.md)
 
 <h1 align="center">DeadLine</h1>
 
 <p align="center">
-  <strong>Conference deadlines and subscription renewals, right in your Mac menu bar.</strong><br>
-  Track every submission stage in local time, sync public CCFDDL dates automatically,<br>
-  and confirm renewals on the day they're due — all in a lightweight native Swift app.
+  <strong>会议截稿与订阅续费，留在 Mac 菜单栏手边。</strong><br>
+  分阶段查看投稿倒计时、自动同步 CCFDDL 公开日程，<br>
+  到期当天在卡片上确认续费——零依赖原生 Swift 应用。
 </p>
 
 <p align="center">
-  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><strong>Download for macOS</strong></a> ·
-  <a href="#conference-deadlines">Conferences</a> ·
-  <a href="#subscription-renewals">Subscriptions</a> ·
-  <a href="#smart-reminders">Reminders</a> ·
-  <a href="#download--install">Install</a> ·
+  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><strong>下载 macOS 版</strong></a> ·
+  <a href="#会议截稿追踪">会议截稿</a> ·
+  <a href="#订阅与续费管理">订阅续费</a> ·
+  <a href="#亮屏智能提醒">智能提醒</a> ·
+  <a href="#下载与安装">安装说明</a> ·
   <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine Conferences panel showing upcoming CVPR, IJCAI, and ICML submission countdowns and progress bars">
+  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine 会议面板：展示 CVPR 全文截稿倒计时与 IJCAI、ICML 摘要阶段进度">
   &nbsp;
-  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine inline CCFDDL conference directory with search, CCF A/B/C rank filters, domain chips, and one-click follow toggles">
+  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine 会议目录面板：支持关键词搜索、CCF 等级与研究方向筛选以及一键关注">
   &nbsp;
-  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine Subscriptions panel showing per-currency monthly spending and due-date renewal confirmation">
+  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine 订阅面板：展示分币种月均支出与到期项目的续费确认条">
 </p>
 
 <p align="center">
-  <sub>Native menu bar UI preview (sample data) · macOS 15+ · English &amp; Simplified Chinese interface</sub>
+  <sub>原生菜单栏界面预览（示例数据） · 需要 macOS 15+ · 支持简体中文 / English 切换</sub>
 </p>
 
-## Two timelines in one menu bar
+## 菜单栏里的两条时间线
 
-Academic deadlines and recurring bills share the same failure mode: they stay easy to ignore until the day before they matter. DeadLine keeps both behind a single hourglass icon in the macOS menu bar so you can check what's due next in one click.
+学术截稿和周期订阅有着同样的痛点：平时不想总去翻日历和账单，但真到临期又不能漏掉。DeadLine 把这两类日期收进 macOS 右上角的一枚沙漏图标里，点开就能在「会议」与「订阅」之间切换。
 
-| View | What you see at a glance | How it stays current |
+| 视图 | 一眼看到什么 | 如何保持最新 |
 | --- | --- | --- |
-| **Conferences** | Abstract, full-paper, and supplementary cutoffs sorted by urgency in your **Local** or **Beijing (`UTC+8`)** timezone, with quick inline list filtering. | Ships with a CCF-A starter catalog and syncs confirmed updates from [CCFDDL](https://ccfddl.com/) automatically, including track/round selection. |
-| **Subscriptions** | Per-currency monthly spend summary, cycle progress bars, and exact due-time (`HH:mm`) countdowns. | Reminds ahead of the exact due minute (**1d / 1h / 15m**), surfaces **Renewed / Not Renewed** once due, and preserves your billing anchor day and time. |
+| **会议** | 摘要、全文与补充材料各阶段倒计时，按紧迫程度排序并支持**系统本地时区 / 北京时间（`UTC+8`）**展示，可直接在主列表快速检索。 | 内置 CCF-A 初始目录，自动从 [CCFDDL](https://ccfddl.com/) 同步更新，并支持多轮次 / Track 手动指定。 |
+| **订阅** | 分币种月均支出汇总、账期进度条与精确到分（`HH:mm`）的到期倒计时。 | 按精确到期时刻提前提醒（**1 天 / 1 小时 / 15 分钟**可选），到期后弹出「已续费 / 未续费」确认条并保留原锚点日与时刻。 |
 
-## Conference deadlines
+## 会议截稿追踪
 
-Academic submissions rarely boil down to a single date. DeadLine tracks each stage of a conference edition separately and highlights whichever cutoff comes next.
+学术投稿往往不止一个截止日期。DeadLine 按阶段拆开记录，始终把当前最先需要处理的节点摆在前面。
 
-- **Stage-by-stage breakdown & quick filter.** Expand any conference card to compare **Abstract / Registration**, **Full Paper**, and **Supplementary Material** side by side. Passed stages check off automatically, the next cutoff stays highlighted, and hovering any timestamp shows the original official timezone string (such as `2026.11.16 23:59 AoE`). Click the magnifying glass button (or press `⌘F`) to filter tracked venues by name, domain, or track — matching groups expand automatically, and right-clicking any card offers quick copy/mute/edit actions.
-- **Automatic timezone conversion.** Parses `AoE` (`UTC-12`), `PT` (DST-aware), `UTC`/`GMT`, arbitrary `UTC±HH:MM` offsets, and IANA timezones, and displays every countdown in either your **Mac's local timezone** or **Beijing Time (`UTC+8`)** (configurable in Settings). Urgency bars shift from botanical green to amber within 14 days and red within 48 hours.
-- **Smart grouping and lifecycle.** Collapsible **Upcoming**, **Pending**, and **Closed** groups sort upcoming venues by their next submission stage rather than the conference start date. If an abstract deadline passes while the full-paper date is still `TBD`, the conference stays in *Pending* instead of disappearing. Closed editions remain visible for 30 days after their final cutoff, then archive out of the main list while remaining in exports.
-- **Built-in CCFDDL catalog browser.** First launch includes a starter AI/CV/ML catalog, and clicking **＋** (or **Settings → Browse & Manage Conferences**) opens an inline browser right inside the menu bar popover covering all **380+ CCFDDL conferences** across 10 CS domains. Search by abbreviation or name, filter by CCF rank (`A / B / C`) or research area, and follow/unfollow any venue in one click — or click **Custom** for workshops and journals not listed in CCFDDL (website URL and domain field are both optional).
+- **分阶段一目了然与列表快筛。** 展开会议卡片即可同时查看**摘要 / 注册**、**全文**与**补充材料**。已过阶段自动打勾，下一节点高亮标记；鼠标悬停在时间上可查看官网原始时区描述（例如 `2026.11.16 23:59 AoE`）。点击底栏放大镜按钮（或按 `⌘F`）即可按会议名称、领域或轮次即时过滤已关注列表并自动展开命中分组；右键卡片还可一键复制截稿时间、打开官网或静音。
+- **自动时区换算。** 支持解析 `AoE`（`UTC-12`）、`PT`（含夏令时）、`UTC`/`GMT`、任意 `UTC±HH:MM` 偏移以及标准 IANA 时区，并可在设置中切换按**系统本地时区**或**北京时间（`UTC+8`）**显示。进度条随临近程度变色：14 天内转琥珀色，48 小时内转红色。
+- **合理分组与自动归档。** 列表分为可折叠的**即将截止**、**待公布**与**已截止**三组，优先按最近的投稿节点排序。如果只公布了摘要日期且已截止、全文日期仍为 `TBD`，会议会留在「待公布」而不会误判消失；最终节点截止满 30 天后退出主列表，但仍保留在导出备份中。
+- **菜单栏内直接筛选 CCFDDL 完整目录。** 首次启动预置主流 AI / CV / ML 顶会；点击右下角 **＋**（或进入**设置 → 筛选与管理会议**），即可在菜单栏小窗内直接浏览 **380+ 个 CCFDDL 会议**（覆盖全部 10 个计算机领域）。支持按简称/名称搜索、按 **CCF 等级（A / B / C）**与**研究方向**筛选，一键关注或取消关注；对于 CCFDDL 未收录的会议或期刊，点右上角**手动新建**即可自由录入（官网链接与研究领域均为选填）。
 
-### Automatic CCFDDL sync
+### 自动同步 CCFDDL
 
-DeadLine reads the public [CCFDDL conference feed](https://ccfddl.com/conference/initial.json) directly from the running Mac app on launch, on wake, and periodically in the background (caching the directory locally for fast offline browsing). After a successful sync it reuses the cached dates for 24 hours; open Settings anytime to trigger an immediate refresh and inspect sync status.
+应用运行期间会在启动、Mac 唤醒及后台定时检查 [CCFDDL 公开会议数据](https://ccfddl.com/conference/initial.json)，并将完整目录缓存在本地以便随时快速检索。最近 24 小时内成功同步过则沿用本地记录，也可在设置里点击**立即同步 CCFDDL** 手动刷新并查看同步状态。
 
-- **Targeted matching.** Syncs every venue you follow (case-insensitive) and can append newer editions once a future cutoff is published.
-- **Multi-track / multi-round support.** For multi-round or multi-track venues (such as OOPSLA or VLDB), DeadLine defaults to the next upcoming round automatically, lets you pick a specific round/track inside the conference editor, and preserves that selection across future CCFDDL syncs.
-- **Smart, conservative merging.** Ignores `TBD` entries, keeps local notes and supplementary deadlines intact, and guards against overwriting freshly synced dates while an editor is open.
+- **定向匹配。** 同步所有你已关注的会议简称（不区分大小写），已关注系列发布新一届未来截稿时也会自动加入列表。
+- **多轮次 / Track 自由切换。** 对多轮次或多 Track 会议（如 OOPSLA、VLDB），默认自动匹配最近的未来轮次；在会议编辑页中可手动切换特定轮次/Track，后续同步 CCFDDL 时会持续保留你的选择。
+- **智能且保守的合并。** `TBD` 不会覆盖已有日期，本地补充材料与备注始终保留，编辑窗口打开期间若后台更新了日期也会防止误覆盖。
 
-## Subscription renewals
+## 订阅与续费管理
 
-Track recurring tools, cloud services, and memberships without turning your menu bar into a spreadsheet.
+把常用的工具、云服务与会员放进轻量账本，清楚知道每个月花了多少、下一笔什么时候到期。
 
-- **Per-currency monthly overview.** Supports `CNY`, `USD`, `HKD`, `EUR`, `GBP`, `JPY`, and custom currencies. The summary card calculates normalized monthly spending separately for each currency — dividing quarterly bills by 3, yearly bills by 12, and custom N-day cycles proportionally — without guessing exchange rates.
-- **Calendar-accurate cycles down to the minute.** Supports **Monthly**, **Quarterly**, **Yearly**, and **Custom (1–3650 days)** billing intervals with exact hour & minute (`HH:mm`) due times. Anchor days and times stay intact across short months and leap years: a monthly bill anchored to the 31st at `14:35` lands on Feb 28 `14:35` and returns to Mar 31 `14:35`; a yearly Feb 29 renewal rolls cleanly to Feb 28 at the same time.
-- **Explicit due-time confirmation.** Cycle bars turn amber within 7 days and red within 24 hours, switching to an hour/minute countdown under 48 hours. Once the exact due time arrives, an inline confirmation banner appears right on the card:
+- **分币种折算月均支出。** 支持 `CNY`、`USD`、`HKD`、`EUR`、`GBP`、`JPY` 及自定义币种。顶部汇总卡片按币种分别折算月均开销（按季除以 3、按年除以 12、自定义天数按比例折算），不强行套用估算汇率混合相加。
+- **精确到几点几分的真实日历周期推进。** 支持**每月**、**每季度**、**每年**与**自定义天数（1–3650 天）**，并可精确设置到期时分（`HH:mm`）。跨小月和闰年时同时保留锚点日与具体时刻：例如锚定每月 31 日 `14:35` 的订阅，二月落在 28 日 `14:35`，三月仍回到 31 日 `14:35`；闰年 2 月 29 日的年订阅次年顺延至 2 月 28 日同一时刻。
+- **到期精确确认。** 账期进度条在到期前 7 天转琥珀色、前 24 小时转红色，48 小时内切换为小时/分钟倒计时；到达到期时刻后，卡片内直接出现续费确认条：
 
-| Choice | What happens to your local ledger |
+| 操作 | 本地账本变化 |
 | --- | --- |
-| **Renewed** | Advances one full cycle from the recorded due time (not the moment you click) while preserving the anchor day and `HH:mm`. |
-| **Not Renewed** | Marks the item `expired` while keeping its timestamp and notes so you can record a renewal later if you resume. |
+| **已续费** | 从本期记录的到期时刻往后推进一个周期（而非从点击时间重算），保留原锚点日与 `HH:mm`。 |
+| **未续费** | 将状态标为「已过期」，保留原到期时间与备注；日后恢复使用时可在卡片内再次记录续费。 |
 
-You can also switch any subscription between **Active**, **Expired**, **Paused**, and **Cancelled** in the editor. Confirmation updates your local record only and never connects to external billing or payment accounts.
+在编辑窗口中也可手动切换**生效中**、**已过期**、**已暂停**与**已取消**状态。所有操作仅维护本地记录，不绑定或触碰任何支付账户。
 
-## Smart reminders
+## 亮屏智能提醒
 
-| Trigger | Default timing | Behavior |
+| 提醒事件 | 默认时机 | 说明 |
 | --- | --- | --- |
-| First confirmed CCFDDL cutoff | Announced once | Fires when a pending or newly added edition gets its first concrete future date |
-| Full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
-| Abstract / registration & supplement | **1 day** before | Single reminder per stage |
-| Active subscription | **1 day / 1 hour** before exact due time (optional **15 min**) | Each lead window can be toggled in Settings; shows exact `HH:mm` in the alert |
+| 首次同步到明确未来截稿日期 | 公布时通知一次 | 当待公布或新一届会议首次出现确定截稿时间时触发 |
+| 论文全文截稿 | 提前 **30 / 7 / 1 天** | 可在设置中逐项开关 |
+| 摘要 / 注册与补充材料 | 提前 **1 天** | 每个节点提醒一次 |
+| 生效中的订阅 | 精确到期前 **1 天 / 1 小时**（可选 **15 分钟**） | 可在设置中逐项开关，通知展示具体几点几分 |
 
-**Awake-only delivery with smart catch-up.** DeadLine checks session state before posting notifications and waits while your Mac is asleep or locked. When you unlock after missing earlier thresholds — say, 5 days before a paper is due — you receive one accurate reminder (*5 days remaining*) rather than a burst of outdated 30-day and 7-day alerts. Clicking a notification opens DeadLine straight to the matching tab.
+**只在你使用电脑时推送，不轰炸过期通知。** Mac 睡眠或锁屏期间暂缓推送；解锁恢复使用后，仅按当前真实剩余时间补发一条仍然有用的提醒——例如离全文截稿还剩 5 天才打开电脑，只会提醒「还有 5 天截稿」，不会把错过的 30 天和 7 天通知连弹出来。点击系统通知会直接打开对应分组。
 
-## Built for everyday macOS use
+## 为日常使用打磨的细节
 
-- **Bilingual UI & native login toggle.** Automatically follows macOS language preferences (**System**, **English**, or **简体中文**) and lets you switch anytime in Settings alongside a built-in **Launch at Login** switch (`SMAppService`).
-- **Quiet menu bar footprint.** Runs as an accessory app (`LSUIElement`) with a native monochrome hourglass icon and no Dock clutter. Hover the icon to see the nearest upcoming conference countdown and how many items need attention within 24 hours.
-- **Native light and dark surfaces.** Built with SwiftUI and AppKit `.popover` vibrancy in an adaptive botanical green palette. The popover resizes automatically to fit its content, and clicking a notification opens a movable standalone window you can fold back into the menu bar in one click.
-- **Focused per-conference controls.** Jump straight to a venue's official CFP page from its card, right-click to copy a formatted deadline or mute a single conference, or check for new GitHub releases directly from Settings.
-- **Local-first storage, calendar export & backup restore.** Everything is stored locally in one human-readable JSON file (`~/Library/Application Support/ShixuReminders/state.json`) using atomic writes and strict schema validation. If a file is ever corrupted, writes pause automatically so your existing data is never overwritten. Export deadlines as a standard **`.ics` calendar**, or **export and import JSON backups** right from Settings.
-- **Zero third-party dependencies.** Pure Swift 5 and Apple system frameworks. Network access is limited to fetching the public CCFDDL JSON feed and optional manual update checks via the GitHub Releases API — no accounts, no API keys, and no telemetry.
+- **中英双语界面与开机自启开关。** 默认跟随 macOS 系统语言（支持**跟随系统 / 简体中文 / English** 一键切换），并在设置页内置原生**开机自动启动**开关（`SMAppService`）。
+- **安静驻留菜单栏。** 采用 macOS 附属应用模式（`LSUIElement`），菜单栏仅显示原生单色沙漏图标，不占程序坞空间；悬停图标即可看到最近一场会议倒计时与 24 小时内需要关注的条目数量。
+- **原生深浅色毛玻璃质感。** 基于 SwiftUI 与 AppKit `.popover` 材质打造，搭配自适应草木绿主题色；弹窗高度随内容自动贴合，点击通知唤起的独立窗口也支持一键收回到菜单栏。
+- **按需静音、直达官网与检查更新。** 卡片内可一键跳转会议官方 CFP 页面核对细则，右键快捷复制截稿时间或静音某场会议，并可在设置中手动检查 GitHub 新版本发布。
+- **本地优先、日历导出与备份恢复。** 全部数据以可读 JSON 保存在 `~/Library/Application Support/ShixuReminders/state.json`，采用原子写入与严格格式校验；若文件异常会自动暂停写入以保护原始数据，随时可在设置中一键导出标准 **`.ics` 日历**，或**导出与导入 JSON 备份**。
+- **零第三方依赖。** 纯 Swift 5 与系统框架构建；仅在读取 CCFDDL 公开日程或手动检查 GitHub Releases 更新时发起只读网络请求，无需账号与 API Key，无任何遥测上报。
 
-## Download & install
+## 下载与安装
 
-Current version: **[v1.2.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.2.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
+当前版本：**[v1.2.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.2.0)**，支持 **macOS 15（Sequoia）** 及以上系统的 **Apple Silicon（M 系列）** 与 **Intel** Mac。
 
-| Platform | Installer |
+| 平台 | 安装包 |
 | --- | --- |
-| macOS 15+ (Apple Silicon & Intel) | [Download Latest Universal DMG](https://github.com/WHG980624/DeadLine/releases/latest) |
+| macOS 15+（Apple Silicon & Intel 通用） | [前往 GitHub Releases 下载最新通用 DMG](https://github.com/WHG980624/DeadLine/releases/latest) |
 
-[All Releases](https://github.com/WHG980624/DeadLine/releases)
+[全部版本](https://github.com/WHG980624/DeadLine/releases)
 
-1. Open the DMG and drag **DeadLine.app** into **Applications**.
-2. **First launch:** Because this open-source build is ad-hoc signed rather than Apple notarized, macOS Gatekeeper may block the first open. Clear the quarantine flag once in Terminal, then launch normally:
+1. 打开 DMG，将 **DeadLine.app** 拖入 **应用程序（Applications）**。
+2. **首次打开放行**：由于开源版本采用本地临时签名、未经过 Apple 付费公证，首次打开时 macOS 可能会拦截提示“无法验证开发者”或“已损坏”。在终端执行一次下面命令即可正常打开（之后不再提示）：
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/DeadLine.app
 ```
 
-*(Alternatively, after dismissing the alert, open **System Settings → Privacy & Security** and click **Open Anyway**.)*
+*（也可以在弹窗点击完成后，前往 **系统设置 → 隐私与安全性**，滑到底部点击 **仍要打开**。）*
 
-3. Click the hourglass icon in the menu bar, allow macOS notifications when prompted, and toggle **Launch at Login**, **Language**, or **Display Time Zone** inside **Settings**.
+3. 启动后点击右上角菜单栏沙漏图标，按提示允许 macOS 通知，可在设置中直接开启**开机自动启动**，以及切换界面语言或显示时区。
 
 <details>
-<summary><strong>Build from source &amp; development</strong></summary>
+<summary><strong>从源码构建与开发</strong></summary>
 
-Requires **macOS 15+** and Xcode Command Line Tools (`xcode-select --install`).
+需要 **macOS 15+** 和 Xcode 命令行工具（如未安装可先运行 `xcode-select --install`）。本机编译的应用不带隔离标签，可直接打开：
 
 ```sh
 git clone https://github.com/WHG980624/DeadLine.git
@@ -124,36 +124,36 @@ bash build.sh
 open "build/DeadLine.app"
 ```
 
-`build.sh` compiles directly against system frameworks, ad-hoc signs `build/DeadLine.app`, and runs the built-in self-test suite automatically.
+`build.sh` 会按本机架构调用系统框架编译生成 `build/DeadLine.app`，完成本地临时签名，并自动执行内置自检用例。
 
-| Path | Responsibility |
+| 路径 | 职责 |
 | --- | --- |
-| [`Sources/App.swift`](Sources/App.swift) | App entry point, `NSStatusItem` popover lifecycle, and wake/unlock observers |
-| [`Sources/Dashboard.swift`](Sources/Dashboard.swift) | Menu bar popover UI, conference and subscription cards, Settings screen, adaptive palette |
-| [`Sources/Views.swift`](Sources/Views.swift) | Conference and subscription editors, standalone management window, JSON export panel |
-| [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | Conference schema, stage resolution, timeline grouping, timezone parsing, CCFDDL merge |
-| [`Sources/Subscriptions.swift`](Sources/Subscriptions.swift) | Billing cycle rollover, month-end/leap-year anchor math, per-currency monthly totals |
-| [`Sources/Notifications.swift`](Sources/Notifications.swift) | Awake-only reminder planner, deduplication ledger, `UserNotifications` delivery |
-| [`Sources/Store.swift`](Sources/Store.swift) | Observable state store, atomic JSON persistence, login item control, update check, sync throttling |
-| [`Sources/Localization.swift`](Sources/Localization.swift) | English &amp; Simplified Chinese localization tables and system/Beijing timezone preference |
-| [`Sources/SelfTests.swift`](Sources/SelfTests.swift) | Built-in test suite covering timezones, billing cycles, multi-track sync, localization, and awake reminders |
-| [`Resources/conferences.json`](Resources/conferences.json) | Starter CCF-A conference catalog loaded on first launch |
-| [`build.sh`](build.sh) | Zero-dependency `swiftc` build, `.app` packaging, ad-hoc signing, and self-test runner |
+| [`Sources/App.swift`](Sources/App.swift) | 应用入口、`NSStatusItem` 弹窗生命周期与休眠/解锁监听 |
+| [`Sources/Dashboard.swift`](Sources/Dashboard.swift) | 菜单栏面板界面、会议/订阅卡片、设置页与自适应配色系统 |
+| [`Sources/Views.swift`](Sources/Views.swift) | 会议与订阅编辑表单、独立管理窗口与 JSON 导出面板 |
+| [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | 会议数据模型、阶段解析、时间线分组、时区换算与 CCFDDL 合并逻辑 |
+| [`Sources/Subscriptions.swift`](Sources/Subscriptions.swift) | 订阅周期推进、月末/闰年锚点计算与分币种月均支出统计 |
+| [`Sources/Notifications.swift`](Sources/Notifications.swift) | 亮屏提醒规划、去重账本与 `UserNotifications` 推送投递 |
+| [`Sources/Store.swift`](Sources/Store.swift) | 状态仓库、原子 JSON 持久化、开机自启控制、版本检查与同步节流控制 |
+| [`Sources/Localization.swift`](Sources/Localization.swift) | 简体中文 / English 本地化文案与本地 / 北京时间偏好逻辑 |
+| [`Sources/SelfTests.swift`](Sources/SelfTests.swift) | 内置自检用例（覆盖时区换算、跨月续费、多轮次同步、双语通知与亮屏提醒去重） |
+| [`Resources/conferences.json`](Resources/conferences.json) | 首次启动加载的内置 CCF-A 初始会议目录 |
+| [`build.sh`](build.sh) | 零依赖 `swiftc` 编译打包、临时签名与自检脚本 |
 
-Run the built-in self-test suite anytime after building:
+构建完成后，可随时单独运行内置自检用例：
 
 ```sh
 build/DeadLine.app/Contents/MacOS/DeadLine --self-test
 ```
 
-User data is stored locally at `~/Library/Application Support/ShixuReminders/state.json`.
+用户数据保存在本机 `~/Library/Application Support/ShixuReminders/state.json`。
 
 </details>
 
-## Acknowledgments
+## 致谢
 
-Conference deadline synchronization is powered by the open-source [CCFDDL (`ccfddl/ccf-deadlines`)](https://github.com/ccfddl/ccf-deadlines) project ([ccfddl.com](https://ccfddl.com/)). Thanks to its maintainers and contributors for keeping academic conference schedules accurate and openly accessible.
+会议截稿日期同步基于开源项目 [CCFDDL（`ccfddl/ccf-deadlines`）](https://github.com/ccfddl/ccf-deadlines)（[ccfddl.com](https://ccfddl.com/)）的公开数据。感谢项目维护者与社区贡献者持续整理和维护学术会议日程。
 
-## License
+## 许可证
 
-[MIT](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
+[MIT](LICENSE) © 2026 HaiGuang Wang。欢迎使用、修改和贡献。
