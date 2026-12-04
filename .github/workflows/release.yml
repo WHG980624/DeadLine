@@ -34,15 +34,13 @@ jobs:
           hdiutil create -volname "DeadLine" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
           rm -rf "$STAGING"
 
-          (cd build/release && shasum -a 256 "DeadLine-${VERSION}-macOS.dmg" > SHA256SUMS)
           echo "DMG_PATH=$DMG" >> "$GITHUB_ENV"
-          echo "SHA_PATH=build/release/SHA256SUMS" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            "${DMG_PATH}" "${SHA_PATH}" \
+            "${DMG_PATH}" \
             --title "DeadLine ${GITHUB_REF_NAME}" \
             --generate-notes
