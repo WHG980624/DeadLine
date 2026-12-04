@@ -17,6 +17,7 @@ struct ReminderData: Codable {
   var conferenceEnabled = true
   var subscriptionEnabled = true
   var reminderDays = ReminderPlanner.paperDays
+  var subscriptionLeadMinutes: [Int]?
   var muted: Set<String> = []
   var migratedAt: Date?
   var ccfddlLastSync: Date?
@@ -26,6 +27,14 @@ struct ReminderData: Codable {
   var effectiveLanguage: AppLanguage { language ?? .system }
   var resolvedLanguage: AppLanguage { effectiveLanguage.resolved }
   var effectiveTimeZonePreference: TimeZonePreference { timeZonePreference ?? .system }
+  var effectiveSubscriptionLeadMinutes: [Int] {
+    subscriptionLeadMinutes ?? ReminderPlanner.defaultSubscriptionLeadMinutes
+  }
+  func timeZone(for subscription: Subscription) -> TimeZone {
+    timeZonePreference != nil
+      ? effectiveTimeZonePreference.timeZone
+      : (TimeZone(identifier: subscription.timeZone) ?? effectiveTimeZonePreference.timeZone)
+  }
   mutating func adoptAwakeReminders() {
     guard reminderLedger == nil else { return }
     reminderDays = ReminderPlanner.paperDays
@@ -150,7 +159,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser
@@ -377,7 +386,7 @@ struct ReminderData: Codable {
     } while resync
   }
   var attentionCount: Int {
-    data.subscriptions.filter { $0.status == "active" && $0.daysUntilRenewal(at: now) <= 1 }.count
+    data.subscriptions.filter { $0.status == "active" && $0.timeRemaining(at: now) <= 86400 }.count
       + data.deadlines.filter { !$0.muted && $0.due > now && $0.due.timeIntervalSince(now) <= 86400 }.count
   }
 }

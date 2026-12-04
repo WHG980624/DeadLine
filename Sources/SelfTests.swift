@@ -4,24 +4,25 @@ enum SelfTests {
   static func run() throws {
     func date(_ raw:String)->Date {Shixu.parseDate(raw)!}
     func check(_ condition:Bool,_ message:String) throws {if !condition {throw AppError.invalid(message)};print("PASS \(message)")}
-    var s=Subscription();s.name="Cycle test";s.timeZone="Asia/Shanghai";s.nextRenewal=date("2027-01-31T00:00:00+08:00")
+    var s=Subscription();s.name="Cycle test";s.timeZone="Asia/Shanghai";s.nextRenewal=date("2027-01-31T14:35:00+08:00")
     let feb=try s.recordingRenewal(true),mar=try feb.recordingRenewal(true)
-    try check(Shixu.dateText(feb.nextRenewal,"yyyy-MM-dd")=="2027-02-28" && Shixu.dateText(mar.nextRenewal,"yyyy-MM-dd")=="2027-03-31","月末续费保留 31 日锚点")
-    s.cycle = .yearly;s.nextRenewal=date("2028-02-29T00:00:00+08:00")
-    let nextYear=try s.advanced();try check(Shixu.dateText(nextYear.nextRenewal,"yyyy-MM-dd")=="2029-02-28","闰年续费")
+    try check(Shixu.dateText(feb.nextRenewal,"yyyy-MM-dd HH:mm")=="2027-02-28 14:35" && Shixu.dateText(mar.nextRenewal,"yyyy-MM-dd HH:mm")=="2027-03-31 14:35","月末续费保留 31 日锚点与精确时分")
+    s.cycle = .yearly;s.nextRenewal=date("2028-02-29T09:15:00+08:00")
+    let nextYear=try s.advanced();try check(Shixu.dateText(nextYear.nextRenewal,"yyyy-MM-dd HH:mm")=="2029-02-28 09:15","闰年续费保留精确时分")
     s.cycle = .monthly;s.nextRenewal=date("2026-12-11T00:08:00+08:00")
-    let reminder=try s.reminderDate();try check(reminder==date("2026-12-10T09:00:00+08:00"),"订阅前一天 09:00 北京时间")
-    try check(!s.needsRenewalDecision(at:date("2026-12-10T23:59:00+08:00")) && s.needsRenewalDecision(at:date("2026-12-11T00:00:00+08:00")),"续费选项在到期当天出现")
-    let expired=try s.recordingRenewal(false);try check(expired.status=="expired" && expired.nextRenewal==s.nextRenewal && expired.id==s.id,"未续费保留记录与到期日")
+    let reminder24h=try s.reminderDate();let reminder1h=try s.reminderDate(leadMinutes:60)
+    try check(reminder24h==date("2026-12-10T00:08:00+08:00") && reminder1h==date("2026-12-10T23:08:00+08:00"),"订阅按精确到期时刻提前 24 小时与 1 小时计算提醒")
+    try check(!s.needsRenewalDecision(at:date("2026-12-11T00:07:00+08:00")) && s.needsRenewalDecision(at:date("2026-12-11T00:08:00+08:00")),"续费确认条在精确到期时刻出现")
+    let expired=try s.recordingRenewal(false);try check(expired.status=="expired" && expired.nextRenewal==s.nextRenewal && expired.id==s.id,"未续费保留记录与到期时间")
     s.cycle = .quarterly
-    let quarterly=try s.advanced();try check(Shixu.dateText(quarterly.nextRenewal,"yyyy-MM-dd")=="2027-03-11","季度续费")
+    let quarterly=try s.advanced();try check(Shixu.dateText(quarterly.nextRenewal,"yyyy-MM-dd HH:mm")=="2027-03-11 00:08","季度续费保留精确时分")
     s.cycle = .custom;s.customDays=17
-    let custom=try s.advanced();try check(Shixu.dateText(custom.nextRenewal,"yyyy-MM-dd")=="2026-12-28","自定义周期")
+    let custom=try s.advanced();try check(Shixu.dateText(custom.nextRenewal,"yyyy-MM-dd HH:mm")=="2026-12-28 00:08","自定义周期保留精确时分")
     let c=Shixu.Conference(id:"test",name:"TEST",year:2027,field:"vision",meeting:"",source:"https://example.com",note:"",milestones:[.init(id:"test-paper",title:"全文",due:"2026-12-11T23:59:00-12:00",original:"AoE")])
     var d=ReminderData(catalog:.init(version:1,verifiedOn:"2026-11-23",rankingSource:"",conferences:[c]),subscriptions:[s])
     d.language = .zhHans
     d.timeZonePreference = .beijing
-    let now=date("2026-12-10T00:00:00+08:00")
+    let now=date("2026-12-10T00:10:00+08:00")
     let events=ReminderPlanner.ready(d,now:now,awake:true)
     try check(events.count==2 && events.contains { $0.title.contains("还有 3 天截稿") },"全文和订阅分别检查最相关的提醒")
     try check(events.first(where: { $0.section == 0 })?.deadline==date("2026-12-12T19:59:00+08:00"),"AoE 截止时区不偏移")
@@ -266,30 +267,67 @@ enum SelfTests {
     var subscription = Subscription()
     subscription.name = "Codex"
     subscription.timeZone = "Asia/Shanghai"
-    subscription.nextRenewal = date("2027-03-19T20:00:00+08:00")
+    subscription.nextRenewal = date("2027-03-19T20:30:00+08:00")
     d.subscriptions = [subscription]
-    let evening = date("2027-03-18T21:30:00+08:00")
-    let morning = date("2027-03-18T08:00:00+08:00")
-    let renewalNotice = ready(evening)
-    try check(ready(morning).map(\.title) == ["Codex 要到期了！"] && ready(evening, awake: false).isEmpty &&
-              renewalNotice.map(\.title) == ["Codex 要到期了！"], "订阅到期前一天不绑定时刻，晚上唤醒仍提醒")
-    d.reminderLedger?.record(renewalNotice[0], now: evening)
-    try check(ready(evening.addingTimeInterval(3600)).isEmpty && ready(subscription.nextRenewal).isEmpty,
-              "订阅当前账期只提醒一次，不补发已到期的提醒")
+    let tooEarly = date("2027-03-18T19:00:00+08:00")
+    let dayBefore = date("2027-03-18T21:30:00+08:00")
+    let hourBefore = date("2027-03-19T19:30:00+08:00")
+    let fifteenBefore = date("2027-03-19T20:15:00+08:00")
+    let renewalNotice24h = ready(dayBefore)
+    try check(ready(tooEarly).isEmpty && ready(dayBefore, awake: false).isEmpty &&
+              renewalNotice24h.map(\.title) == ["Codex 还有 23 小时到期"] &&
+              renewalNotice24h.first?.body.contains("3月19日 20:30") == true,
+              "订阅按精确时刻进入 24 小时窗口后唤醒提醒并展示几点几分")
+    d.reminderLedger?.record(renewalNotice24h[0], now: dayBefore)
+    try check(ready(dayBefore.addingTimeInterval(3600)).isEmpty, "同一提醒窗口内不重复推送")
+
+    let renewalNotice1h = ready(hourBefore)
+    try check(renewalNotice1h.map(\.title) == ["Codex 还有 1 小时到期！"] &&
+              renewalNotice1h.first?.body.contains("3月19日 20:30") == true,
+              "进入 1 小时窗口时按精确时刻再次提醒")
+    d.reminderLedger?.record(renewalNotice1h[0], now: hourBefore)
+    try check(ready(fifteenBefore).isEmpty, "未开启 15 分钟提前量时不触发 15 分钟提醒")
+
+    d.subscriptionLeadMinutes = [1440, 60, 15]
+    let renewalNotice15m = ready(fifteenBefore)
+    try check(renewalNotice15m.map(\.title) == ["Codex 还有 15 分钟到期！"],
+              "开启 15 分钟提前量后按精确分钟触发最终提醒")
+    d.reminderLedger?.record(renewalNotice15m[0], now: fifteenBefore)
+    try check(ready(subscription.nextRenewal).isEmpty && subscription.needsRenewalDecision(at: subscription.nextRenewal),
+              "达到精确到期时刻后不再发提前通知，并出现续费确认")
+
+    var catchUpData = d
+    catchUpData.reminderLedger = ReminderLedger()
+    catchUpData.subscriptionLeadMinutes = [1440, 60]
+    let wokenLate = date("2027-03-19T19:50:00+08:00")
+    let catchUpEvents = ReminderPlanner.ready(catchUpData, now: wokenLate, awake: true)
+    try check(catchUpEvents.count == 1 && catchUpEvents[0].title == "Codex 还有 40 分钟到期！",
+              "睡过 24 小时与 1 小时节点后只补发最近窗口且显示真实剩余分钟")
+
+    catchUpData.language = .en
+    let enSubEvents = ReminderPlanner.ready(catchUpData, now: hourBefore, awake: true)
+    try check(enSubEvents.count == 1 && enSubEvents[0].title == "Codex due in 1 hour!" && enSubEvents[0].body.contains("Mar 19, 20:30"),
+              "英文订阅通知精确展示小时与具体时刻")
   }
 
   private static func testV110Features(_ check: (Bool, String) throws -> Void) throws {
     func date(_ text: String) -> Date { Shixu.parseDate(text)! }
     let now = date("2026-12-01T00:00:00Z")
 
-    // 1. Language & TimeZone preference persistence
+    // 1. Language, TimeZone & Subscription Lead Time preference persistence
     var prefs = ReminderData(catalog: Shixu.Catalog(version: 1, verifiedOn: "2026-12-01", rankingSource: "", conferences: []), subscriptions: [])
     prefs.language = .en
     prefs.timeZonePreference = .beijing
+    prefs.subscriptionLeadMinutes = [1440, 60, 15]
     let encodedPrefs = try JSONCodec.encoder.encode(prefs)
     let decodedPrefs = try JSONDecoder().decode(ReminderData.self, from: encodedPrefs)
-    try check(decodedPrefs.language == .en && decodedPrefs.timeZonePreference == .beijing,
-              "语言与时区偏好可持久化往返")
+    try check(decodedPrefs.language == .en && decodedPrefs.timeZonePreference == .beijing && decodedPrefs.subscriptionLeadMinutes == [1440, 60, 15],
+              "语言、时区与订阅提前提醒偏好可持久化往返")
+
+    let unnormalized = date("2027-03-19T20:30:47+08:00")
+    let normalized = Subscription.normalizedToMinute(unnormalized, in: Shixu.beijing)
+    try check(Shixu.dateText(normalized, "yyyy-MM-dd HH:mm:ss", timeZone: Shixu.beijing) == "2027-03-19 20:30:00",
+              "订阅时间保存时自动归零秒数保持精确到分")
 
     // 2. Bilingual ReminderPlanner formatting and timezone display
     let conf = Shixu.Conference(

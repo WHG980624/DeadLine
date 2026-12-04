@@ -24,7 +24,40 @@ struct ReminderLedger: Codable, Equatable {
 
 enum ReminderPlanner {
   static let paperDays = [30, 7, 1]
+  static let subscriptionLeadOptions = [1440, 60, 15]
+  static let defaultSubscriptionLeadMinutes = [1440, 60]
   private static let day: TimeInterval = 86400
+
+  static func subscriptionLeadLabel(_ minutes: Int, lang: AppLanguage) -> String {
+    switch minutes {
+    case 1440: return lang.isChinese ? "1 天" : "1d"
+    case 60: return lang.isChinese ? "1 小时" : "1h"
+    default: return lang.isChinese ? "\(minutes) 分钟" : "\(minutes)m"
+    }
+  }
+
+  static func subscriptionRemainingText(_ remaining: TimeInterval, lang: AppLanguage) -> String {
+    let totalMinutes = max(1, Int(ceil(remaining / 60)))
+    if totalMinutes < 60 {
+      return lang.isChinese ? "\(totalMinutes) 分钟" : "\(totalMinutes) min"
+    }
+    if totalMinutes == 60 {
+      return lang.isChinese ? "1 小时" : "1 hour"
+    }
+    if totalMinutes >= 1440 {
+      let days = max(1, Int(ceil(remaining / day)))
+      return lang.isChinese ? "\(days) 天" : (days == 1 ? "1 day" : "\(days) days")
+    }
+    let hours = totalMinutes / 60
+    let mins = totalMinutes % 60
+    if mins == 0 {
+      return lang.isChinese ? "\(hours) 小时" : "\(hours) \(hours == 1 ? "hour" : "hours")"
+    }
+    if hours < 6 {
+      return lang.isChinese ? "\(hours) 小时 \(mins) 分钟" : "\(hours)h \(mins)m"
+    }
+    return lang.isChinese ? "\(hours) 小时" : "\(hours) hours"
+  }
 
   static func firstPublication(_ old: Shixu.Catalog, _ updated: Shixu.Catalog, now: Date) -> Set<String> {
     let known = Set(old.conferences.filter { !$0.milestones.isEmpty || $0.closed == true }.map(\.id))
@@ -100,24 +133,30 @@ enum ReminderPlanner {
       }
     }
 
-    if data.subscriptionEnabled {
+    let subThresholds = Set(data.effectiveSubscriptionLeadMinutes)
+      .intersection(subscriptionLeadOptions)
+      .sorted()
+    if data.subscriptionEnabled && !subThresholds.isEmpty {
       for item in data.subscriptions where item.status == "active" {
         let due = item.nextRenewal
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: item.timeZone) ?? displayZone
-        guard due > now,
-              let start = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: due)),
-              now >= start else { continue }
-        let id = "shixu-awake-subscription.\(item.id.uuidString).\(Int(due.timeIntervalSince1970))"
+        let remaining = due.timeIntervalSince(now)
+        guard remaining > 0 else { continue }
+        guard let window = subThresholds.first(where: { remaining <= Double($0) * 60 }) else { continue }
+        let id = "shixu-awake-subscription.\(item.id.uuidString).\(window).\(Int(due.timeIntervalSince1970))"
         guard ledger.sent[id] == nil else { continue }
-        let formatted = Shixu.dateText(due, lang.isChinese ? "M月d日" : "MMM d", timeZone: calendar.timeZone, locale: locale)
-        events.append(.init(
-          id: id,
-          title: lang.isChinese ? "\(item.name) 要到期了！" : "\(item.name) renewal due soon!",
-          body: lang.isChinese
-            ? "\(formatted) 到期 · 到期后可在 DeadLine 中确认是否续费。"
-            : "Due \(formatted) · Confirm renewal in DeadLine on the due date.",
-          deadline: due, section: 1))
+        let subZone = data.timeZone(for: item)
+        let formatted = Shixu.dateText(due, dateFmt, timeZone: subZone, locale: locale)
+        let remainText = Self.subscriptionRemainingText(remaining, lang: lang)
+        let title: String
+        if lang.isChinese {
+          title = window <= 60 ? "\(item.name) 还有 \(remainText)到期！" : "\(item.name) 还有 \(remainText)到期"
+        } else {
+          title = window <= 60 ? "\(item.name) due in \(remainText)!" : "\(item.name) renews in \(remainText)"
+        }
+        let body = lang.isChinese
+          ? "\(formatted) 到期 · 到期后可在 DeadLine 中确认是否续费。"
+          : "Due \(formatted) · Confirm renewal in DeadLine once due."
+        events.append(.init(id: id, title: title, body: body, deadline: due, section: 1))
       }
     }
     return events.sorted { $0.deadline == $1.deadline ? $0.id < $1.id : $0.deadline < $1.deadline }

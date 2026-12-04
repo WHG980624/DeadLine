@@ -626,13 +626,7 @@ struct RootView: View {
         subtitle: L10n.text("点击右下角 + 添加订阅到期提醒", "Click + below to track a renewal", lang: store.lang)
       )
     } else {
-      SubscriptionSummarySection(
-        subscriptions: store.data.subscriptions,
-        now: store.now,
-        lang: store.lang,
-        timeZone: store.displayTimeZone,
-        locale: store.displayLocale
-      )
+      SubscriptionSummarySection(store: store)
 
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         HStack {
@@ -842,29 +836,85 @@ struct RootView: View {
           .foregroundStyle(.secondary)
           .padding(.horizontal, Palette.Spacing.xl)
 
-        HStack {
-          Label(L10n.text("到期前一天使用 Mac 时提醒", "Remind 1 Day Before Renewal", lang: store.lang), systemImage: "creditcard")
-            .font(.system(size: 12.5))
-          Spacer()
-          Toggle(
-            L10n.text("订阅提醒", "Subscription Reminders", lang: store.lang),
-            isOn: Binding(
-              get: { store.data.subscriptionEnabled },
-              set: { v in store.update { $0.subscriptionEnabled = v } }
+        VStack(spacing: 0) {
+          HStack {
+            Label(L10n.text("到期前推送通知", "Renewal Notifications", lang: store.lang), systemImage: "creditcard")
+              .font(.system(size: 12.5))
+            Spacer()
+            Toggle(
+              L10n.text("订阅提醒", "Subscription Reminders", lang: store.lang),
+              isOn: Binding(
+                get: { store.data.subscriptionEnabled },
+                set: { v in store.update { $0.subscriptionEnabled = v } }
+              )
             )
-          )
-          .labelsHidden()
-          .toggleStyle(.switch)
-          .controlSize(.small)
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 9)
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          HStack {
+            Text(L10n.text("到期前提前", "Lead Times", lang: store.lang))
+              .font(.system(size: 12.5))
+            Spacer()
+            HStack(spacing: 5) {
+              ForEach(ReminderPlanner.subscriptionLeadOptions, id: \.self) { mins in
+                let activeLeads = store.data.effectiveSubscriptionLeadMinutes
+                let selected = activeLeads.contains(mins)
+                Button {
+                  store.update { d in
+                    var current = d.effectiveSubscriptionLeadMinutes
+                    if selected {
+                      current.removeAll { $0 == mins }
+                    } else {
+                      current = Array(Set(current + [mins])).sorted(by: >)
+                    }
+                    d.subscriptionLeadMinutes = current
+                  }
+                } label: {
+                  Text(ReminderPlanner.subscriptionLeadLabel(mins, lang: store.lang))
+                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.secondary))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(
+                      selected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.controlFill),
+                      in: Capsule()
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                  L10n.text(
+                    "提前 \(ReminderPlanner.subscriptionLeadLabel(mins, lang: store.lang))",
+                    "\(ReminderPlanner.subscriptionLeadLabel(mins, lang: store.lang)) before",
+                    lang: store.lang
+                  )
+                )
+                .accessibilityAddTraits(selected ? .isSelected : [])
+              }
+            }
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 9)
+          .opacity(store.data.subscriptionEnabled ? 1 : 0.45)
+          .disabled(!store.data.subscriptionEnabled)
         }
-        .padding(.horizontal, Palette.Spacing.xl)
-        .padding(.vertical, 9)
         .cardSurface()
 
-        Text(L10n.text("到期当天在订阅卡片内手动确认是否续费", "Confirm renewal manually on the due date inside the subscription card", lang: store.lang))
-          .font(.system(size: 10.5))
-          .foregroundStyle(.secondary)
-          .padding(.horizontal, Palette.Spacing.xl)
+        Text(
+          L10n.text(
+            "按精确到期时刻提前提醒；睡眠或锁屏时暂缓，恢复使用后只补发最近仍有效的提醒。到达到期时间后在订阅卡片内确认是否续费。",
+            "Reminds ahead of the exact due time while awake; missed alerts while asleep catch up only if still relevant. Confirm renewal inside the card once due.",
+            lang: store.lang
+          )
+        )
+        .font(.system(size: 10.5))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Palette.Spacing.xl)
       }
 
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
@@ -1474,11 +1524,10 @@ struct ConferenceRow: View {
 // MARK: - Subscription Summary & Rows
 
 private struct SubscriptionSummarySection: View {
-  let subscriptions: [Subscription]
-  let now: Date
-  let lang: AppLanguage
-  let timeZone: TimeZone
-  let locale: Locale
+  let store: ReminderStore
+
+  private var subscriptions: [Subscription] { store.data.subscriptions }
+  private var lang: AppLanguage { store.lang }
 
   var activeSubscriptions: [Subscription] {
     subscriptions.filter { $0.status == "active" }
@@ -1491,8 +1540,13 @@ private struct SubscriptionSummarySection: View {
 
   var nextRenewalText: String? {
     guard let next = activeSubscriptions.min(by: { $0.nextRenewal < $1.nextRenewal }) else { return nil }
-    let subZone = TimeZone(identifier: next.timeZone) ?? timeZone
-    return Shixu.dateText(next.nextRenewal, lang.isChinese ? "M月d日" : "MMM d", timeZone: subZone, locale: locale)
+    let subZone = store.data.timeZone(for: next)
+    return Shixu.dateText(
+      next.nextRenewal,
+      lang.isChinese ? "M月d日 HH:mm" : "MMM d, HH:mm",
+      timeZone: subZone,
+      locale: store.displayLocale
+    )
   }
 
   var body: some View {
@@ -1554,43 +1608,48 @@ struct SubscriptionRow: View {
     guard item.status == "active" else {
       return L10n.statusTitle(item.status, lang: store.lang)
     }
-    let days = item.daysUntilRenewal(at: store.now)
-    if days < 0 { return L10n.text("到期待确认", "Needs Review", lang: store.lang) }
-    if days == 0 { return L10n.text("今日到期", "Due Today", lang: store.lang) }
-    if days == 1 { return L10n.text("明日到期", "Due Tomorrow", lang: store.lang) }
-    return L10n.text("\(days) 天后到期", "In \(days) days", lang: store.lang)
+    let remaining = item.timeRemaining(at: store.now)
+    if remaining <= 0 {
+      return L10n.text("到期待确认", "Needs Review", lang: store.lang)
+    }
+    if remaining < 172800 {
+      let parts = Shixu.countdown(item.nextRenewal, now: store.now, lang: store.lang)
+      return parts.1.isEmpty ? parts.0 : "\(parts.0) \(parts.1)"
+    }
+    return Shixu.compactCountdown(item.nextRenewal, now: store.now, lang: store.lang)
   }
 
   private var severityColor: Color {
     guard item.status == "active" else {
       return item.status == "expired" ? Palette.critical : .secondary
     }
-    let days = item.daysUntilRenewal(at: store.now)
-    if days <= 1 { return Palette.critical }
-    if days <= 7 { return Palette.warning }
+    let remaining = item.timeRemaining(at: store.now)
+    if remaining <= 86400 { return Palette.critical }
+    if remaining <= 7 * 86400 { return Palette.warning }
     return Palette.accent
   }
 
   private var cycleFill: Double {
     guard item.status == "active" else { return 1.0 }
-    let totalDays: Double = {
+    let totalSeconds: Double = {
       switch item.cycle {
-      case .monthly: return 30
-      case .quarterly: return 90
-      case .yearly: return 365
-      case .custom: return Double(max(1, item.customDays))
+      case .monthly: return 30 * 86400
+      case .quarterly: return 90 * 86400
+      case .yearly: return 365 * 86400
+      case .custom: return Double(max(1, item.customDays)) * 86400
       }
     }()
-    let remaining = Double(max(0, item.daysUntilRenewal(at: store.now)))
-    return max(0.08, min(1.0 - min(remaining / totalDays, 1.0), 0.98))
+    let remaining = max(0, item.timeRemaining(at: store.now))
+    return max(0.08, min(1.0 - min(remaining / totalSeconds, 1.0), 0.98))
   }
 
   private var itemTimeZone: TimeZone {
-    TimeZone(identifier: item.timeZone) ?? store.displayTimeZone
+    store.data.timeZone(for: item)
   }
 
   var body: some View {
     let needsDecision = item.needsRenewalDecision(at: store.now)
+    let isUrgent = item.status == "active" && item.timeRemaining(at: store.now) <= 86400
     VStack(alignment: .leading, spacing: 9) {
       Button {
         withAnimation(.spring(response: 0.25, dampingFraction: 0.88)) {
@@ -1627,18 +1686,23 @@ struct SubscriptionRow: View {
               .rotationEffect(.degrees(expanded ? 180 : 0))
           }
 
-          HStack(spacing: 10) {
+          HStack(spacing: 8) {
             if item.status == "active" {
               LevelBar(fill: cycleFill, tint: severityColor)
+              Text(Shixu.dateText(item.nextRenewal, "MM.dd HH:mm", timeZone: itemTimeZone, locale: store.displayLocale))
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(.tertiary)
+                .fixedSize()
             } else {
-              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd", timeZone: itemTimeZone, locale: store.displayLocale))
+              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd HH:mm", timeZone: itemTimeZone, locale: store.displayLocale))
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(.tertiary)
               Spacer()
             }
             Text(status)
-              .font(.system(size: 10.5, weight: needsDecision ? .semibold : .regular))
-              .foregroundStyle(needsDecision ? AnyShapeStyle(severityColor) : AnyShapeStyle(.secondary))
+              .font(.system(size: 10.5, weight: (needsDecision || isUrgent) ? .semibold : .regular))
+              .foregroundStyle((needsDecision || isUrgent) ? AnyShapeStyle(severityColor) : AnyShapeStyle(.secondary))
+              .monospacedDigit()
               .fixedSize()
           }
         }
@@ -1651,10 +1715,10 @@ struct SubscriptionRow: View {
         VStack(alignment: .leading, spacing: 7) {
           VStack(alignment: .leading, spacing: 5) {
             HStack {
-              Text(L10n.text("到期日期", "Renewal Date", lang: store.lang))
+              Text(L10n.text("到期时间", "Renewal Time", lang: store.lang))
                 .foregroundStyle(.secondary)
               Spacer()
-              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd", timeZone: itemTimeZone, locale: store.displayLocale))
+              Text(Shixu.dateText(item.nextRenewal, "yyyy.MM.dd HH:mm", timeZone: itemTimeZone, locale: store.displayLocale))
                 .font(.system(size: 11, design: .monospaced))
             }
             if !item.details.isEmpty {
@@ -1670,7 +1734,7 @@ struct SubscriptionRow: View {
 
           HStack(spacing: 6) {
             Spacer()
-            if item.status == "expired" {
+            if item.status == "expired" || (item.status == "active" && !needsDecision && isUrgent) {
               Button {
                 store.decide(item, renewed: true)
               } label: {
@@ -1714,7 +1778,7 @@ struct SubscriptionRow: View {
     .background(hovering ? Palette.cardHover : Color.clear)
     .onHover { hovering = $0 }
     .contextMenu {
-      if needsDecision || item.status == "expired" {
+      if needsDecision || item.status == "expired" || isUrgent {
         Button {
           store.decide(item, renewed: true)
         } label: {

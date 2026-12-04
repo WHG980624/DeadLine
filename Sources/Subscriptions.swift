@@ -41,13 +41,23 @@ public struct Subscription: Codable, Identifiable, Hashable {
   public var anchorDay = 0
   public var anchorMonth = 0
   public init() {}
+  public static func normalizedToMinute(_ date: Date, in zone: TimeZone = .autoupdatingCurrent) -> Date {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    var parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+    parts.second = 0
+    return calendar.date(from: parts) ?? date
+  }
+  public func timeRemaining(at now: Date = Date()) -> TimeInterval {
+    nextRenewal.timeIntervalSince(now)
+  }
   public func daysUntilRenewal(at now: Date = Date()) -> Int {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: timeZone) ?? .current
     return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: nextRenewal)).day ?? 0
   }
   public func needsRenewalDecision(at now: Date = Date()) -> Bool {
-    status == "active" && daysUntilRenewal(at: now) <= 0
+    status == "active" && nextRenewal <= now
   }
   public func recordingRenewal(_ renewed: Bool) throws -> Subscription {
     if renewed { var copy = try advanced(); copy.status = "active"; return copy }
@@ -78,7 +88,7 @@ public struct Subscription: Codable, Identifiable, Hashable {
       guard let next = calendar.date(byAdding: .day, value: customDays, to: nextRenewal) else {
         throw AppError.invalid("无法计算下次续费")
       }
-      copy.nextRenewal = next
+      copy.nextRenewal = Self.normalizedToMinute(next, in: zone)
     } else {
       let months = override ?? (cycle == .monthly ? 1 : (cycle == .quarterly ? 3 : 12))
       let start = calendar.date(
@@ -89,6 +99,7 @@ public struct Subscription: Codable, Identifiable, Hashable {
         copy.anchorDay, calendar.range(of: .day, in: .month, for: target)!.count)
       targetParts.hour = source.hour
       targetParts.minute = source.minute
+      targetParts.second = 0
       guard let date = calendar.date(from: targetParts) else {
         throw AppError.invalid("无法计算续费日期")
       }
@@ -96,18 +107,11 @@ public struct Subscription: Codable, Identifiable, Hashable {
     }
     return copy
   }
-  public func reminderDate() throws -> Date {
-    guard let zone = TimeZone(identifier: timeZone) else {
+  public func reminderDate(leadMinutes: Int = 1440) throws -> Date {
+    guard TimeZone(identifier: timeZone) != nil else {
       throw AppError.invalid("无效时区 \(timeZone)")
     }
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
-    guard
-      let previous = calendar.date(
-        byAdding: .day, value: -1, to: calendar.startOfDay(for: nextRenewal)),
-      let date = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: previous)
-    else { throw AppError.invalid("无法计算提醒时间") }
-    return date
+    return nextRenewal.addingTimeInterval(-TimeInterval(max(1, leadMinutes)) * 60)
   }
   public static func monthlyTotals(_ subscriptions: [Subscription]) -> [String: Decimal] {
     subscriptions.filter { $0.status == "active" }.reduce(into: [:]) {
@@ -137,7 +141,8 @@ public struct Subscription: Codable, Identifiable, Hashable {
     // A single native repeating trigger covers all months only if its day is stable
     // and its first firing agrees with the actual start of this subscription.
     if (2...28).contains(anchor) {
-      let match = DateComponents(day: anchor - 1, hour: 9, minute: 0, second: 0)
+      let parts = calendar.dateComponents([.hour, .minute], from: next)
+      let match = DateComponents(day: anchor - 1, hour: parts.hour ?? 9, minute: parts.minute ?? 0, second: 0)
       if calendar.nextDate(after: now, matching: match, matchingPolicy: .strict) == next {
         return .monthly(day: anchor - 1, next: next)
       }

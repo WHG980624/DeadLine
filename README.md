@@ -37,7 +37,7 @@ Academic deadlines and recurring bills share the same failure mode: they stay ea
 | View | What you see at a glance | How it stays current |
 | --- | --- | --- |
 | **Conferences** | Abstract, full-paper, and supplementary cutoffs sorted by urgency in your **Local** or **Beijing (`UTC+8`)** timezone, with quick inline list filtering. | Ships with a CCF-A starter catalog and syncs confirmed updates from [CCFDDL](https://ccfddl.com/) automatically, including track/round selection. |
-| **Subscriptions** | Per-currency monthly spend summary, cycle progress bars, and upcoming bill dates. | Surfaces an inline **Renewed / Not Renewed** prompt on the due date and preserves your billing anchor day. |
+| **Subscriptions** | Per-currency monthly spend summary, cycle progress bars, and exact due-time (`HH:mm`) countdowns. | Reminds ahead of the exact due minute (**1d / 1h / 15m**), surfaces **Renewed / Not Renewed** once due, and preserves your billing anchor day and time. |
 
 ## Conference deadlines
 
@@ -61,13 +61,13 @@ DeadLine reads the public [CCFDDL conference feed](https://ccfddl.com/conference
 Track recurring tools, cloud services, and memberships without turning your menu bar into a spreadsheet.
 
 - **Per-currency monthly overview.** Supports `CNY`, `USD`, `HKD`, `EUR`, `GBP`, `JPY`, and custom currencies. The summary card calculates normalized monthly spending separately for each currency — dividing quarterly bills by 3, yearly bills by 12, and custom N-day cycles proportionally — without guessing exchange rates.
-- **Calendar-accurate cycles.** Supports **Monthly**, **Quarterly**, **Yearly**, and **Custom (1–3650 days)** billing intervals. Anchor days stay intact across short months and leap years: a monthly bill anchored to the 31st lands on Feb 28 and returns to Mar 31; a yearly Feb 29 renewal rolls cleanly to Feb 28.
-- **Explicit due-date confirmation.** Cycle bars turn amber within 7 days and red within 1 day. On the due date, an inline confirmation banner appears right on the card:
+- **Calendar-accurate cycles down to the minute.** Supports **Monthly**, **Quarterly**, **Yearly**, and **Custom (1–3650 days)** billing intervals with exact hour & minute (`HH:mm`) due times. Anchor days and times stay intact across short months and leap years: a monthly bill anchored to the 31st at `14:35` lands on Feb 28 `14:35` and returns to Mar 31 `14:35`; a yearly Feb 29 renewal rolls cleanly to Feb 28 at the same time.
+- **Explicit due-time confirmation.** Cycle bars turn amber within 7 days and red within 24 hours, switching to an hour/minute countdown under 48 hours. Once the exact due time arrives, an inline confirmation banner appears right on the card:
 
 | Choice | What happens to your local ledger |
 | --- | --- |
-| **Renewed** | Advances one full cycle from the recorded due date (not the day you click) while preserving the anchor day. |
-| **Not Renewed** | Marks the item `expired` while keeping its date and notes so you can record a renewal later if you resume. |
+| **Renewed** | Advances one full cycle from the recorded due time (not the moment you click) while preserving the anchor day and `HH:mm`. |
+| **Not Renewed** | Marks the item `expired` while keeping its timestamp and notes so you can record a renewal later if you resume. |
 
 You can also switch any subscription between **Active**, **Expired**, **Paused**, and **Cancelled** in the editor. Confirmation updates your local record only and never connects to external billing or payment accounts.
 
@@ -78,7 +78,7 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 | First confirmed CCFDDL cutoff | Announced once | Fires when a pending or newly added edition gets its first concrete future date |
 | Full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
 | Abstract / registration & supplement | **1 day** before | Single reminder per stage |
-| Active subscription | Starting **1 day** before due | Once per billing cycle until confirmed |
+| Active subscription | **1 day / 1 hour** before exact due time (optional **15 min**) | Each lead window can be toggled in Settings; shows exact `HH:mm` in the alert |
 
 **Awake-only delivery with smart catch-up.** DeadLine checks session state before posting notifications and waits while your Mac is asleep or locked. When you unlock after missing earlier thresholds — say, 5 days before a paper is due — you receive one accurate reminder (*5 days remaining*) rather than a burst of outdated 30-day and 7-day alerts. Clicking a notification opens DeadLine straight to the matching tab.
 
@@ -93,7 +93,7 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 
 ## Download & install
 
-Current version: **[v1.1.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.1.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
+Current version: **[v1.2.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.2.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
 
 | Platform | Installer |
 | --- | --- |

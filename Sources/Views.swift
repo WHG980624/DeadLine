@@ -17,6 +17,17 @@ struct SubscriptionEditor: View {
     store.data.subscriptions.contains(where: { $0.id == draft.id })
   }
 
+  private var editorTimeZone: TimeZone {
+    store.data.timeZone(for: draft)
+  }
+
+  private var editorTimeZoneLabel: String {
+    if editorTimeZone.identifier == "Asia/Shanghai" {
+      return lang.isChinese ? "北京时间" : "UTC+8"
+    }
+    return editorTimeZone.abbreviation() ?? editorTimeZone.identifier
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       Form {
@@ -36,11 +47,11 @@ struct SubscriptionEditor: View {
 
         Section {
           DatePicker(
-            t("到期日期", "Due Date"),
+            t("到期时间", "Due Time"),
             selection: $draft.nextRenewal,
-            displayedComponents: .date
+            displayedComponents: [.date, .hourAndMinute]
           )
-          .environment(\.timeZone, TimeZone(identifier: draft.timeZone) ?? store.displayTimeZone)
+          .environment(\.timeZone, editorTimeZone)
 
           Picker(t("续费周期", "Billing Cycle"), selection: $draft.cycle) {
             ForEach(RenewalCycle.allCases) { Text($0.title(lang: lang)).tag($0) }
@@ -62,7 +73,12 @@ struct SubscriptionEditor: View {
         } header: {
           Text(t("周期与状态", "Schedule & Status"))
         } footer: {
-          Text(t("到期前一天使用 Mac 时提醒，续费后按周期推进。", "Reminds once starting the day before due while awake."))
+          Text(
+            t(
+              "按\(editorTimeZoneLabel)精确到分设置，续费后将保留该时刻按周期推进。",
+              "Set to the exact minute (\(editorTimeZoneLabel)); renewing advances one cycle at the same time of day."
+            )
+          )
             .font(.caption)
             .foregroundStyle(.secondary)
         }
@@ -116,6 +132,8 @@ struct SubscriptionEditor: View {
           draft.amount = value
           draft.autoRenew = false
           if original == nil || draft.nextRenewal != original?.nextRenewal {
+            draft.nextRenewal = Subscription.normalizedToMinute(draft.nextRenewal, in: editorTimeZone)
+            draft.timeZone = editorTimeZone.identifier
             draft.anchorDay = 0
             draft.anchorMonth = 0
           }
@@ -385,6 +403,7 @@ struct ConferenceEditor: View {
     var value = item ?? Subscription()
     if item == nil {
       value.timeZone = store.displayTimeZone.identifier
+      value.nextRenewal = Subscription.normalizedToMinute(Date(), in: store.displayTimeZone)
       value.autoRenew = false
     }
     let title = item == nil

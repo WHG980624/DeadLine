@@ -227,7 +227,7 @@ static func countdown(_ date: Date, now: Date, lang: AppLanguage = .zhHans) -> (
     let seconds = date.timeIntervalSince(now)
     guard seconds > 0 else { return (lang.isChinese ? "已截止" : "Closed", "") }
     let mins = max(1, Int(ceil(seconds / 60)))
-    if mins < 60 { return ("\(mins)", lang.isChinese ? "分钟" : "m") }
+    if mins < 60 { return lang.isChinese ? ("\(mins)", "分钟") : ("\(mins)m", "") }
     let hours = mins / 60
     if hours < 48 {
         return lang.isChinese
