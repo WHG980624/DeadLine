@@ -124,17 +124,23 @@ struct CapsuleSegments: View {
             selection = option.value
           }
         } label: {
-          HStack(spacing: 5) {
-            Text(option.title)
-              .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
-              .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            if option.count > 0 {
-              Text("\(option.count)")
-                .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(isSelected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.tertiary))
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+              Text(option.title)
+              if option.count > 0 {
+                Text("\(option.count)")
+                  .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                  .monospacedDigit()
+                  .foregroundStyle(isSelected ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(.tertiary))
+              }
             }
+            .fixedSize()
+            Text(option.title) // Keep the full tab name if its count won't fit.
           }
+          .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
+          .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+          .lineLimit(1)
+          .padding(.horizontal, 4)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background {
             if isSelected {
@@ -149,6 +155,7 @@ struct CapsuleSegments: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.title)
+        .accessibilityValue(option.count > 0 ? String(option.count) : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
       }
     }
@@ -263,10 +270,15 @@ struct RootView: View {
   @Bindable var store: ReminderStore
   var compact = true
   @State private var measuredHeight: CGFloat = 340
-  @State private var previousSection = 0
+  @State private var lastTab = 0
+  @State private var directoryFromSettings = false
   @State private var showConferenceSearch = false
   @State private var conferenceQuery = ""
   @FocusState private var searchFocused: Bool
+
+  private var isTab: Bool {
+    store.section == 0 || store.section == 1 || store.section == QuotaTracking.section
+  }
 
   private var upcomingConferenceCount: Int {
     Shixu.conferenceTimeline(store.data.catalog, now: store.now).filter { $0.group == .upcoming }.count
@@ -322,6 +334,8 @@ struct RootView: View {
               conferences
             } else if store.section == 1 {
               subscriptions
+            } else if store.section == QuotaTracking.section {
+              QuotaPanel(store: store)
             } else {
               settings
             }
@@ -398,7 +412,7 @@ struct RootView: View {
               }
               .keyboardShortcut("f", modifiers: .command)
             }
-            if store.section < 2 {
+            if store.section == 0 || store.section == 1 {
               CircleIconButton(
                 symbol: "plus",
                 title: store.section == 0
@@ -407,7 +421,7 @@ struct RootView: View {
               ) {
                 if store.section == 0 {
                   withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-                    previousSection = 0
+                    directoryFromSettings = false
                     store.section = 3
                   }
                 } else {
@@ -423,12 +437,7 @@ struct RootView: View {
               selected: store.section == 2
             ) {
               withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-                if store.section == 2 {
-                  store.section = previousSection < 2 ? previousSection : 0
-                } else {
-                  previousSection = store.section < 2 ? store.section : 0
-                  store.section = 2
-                }
+                store.section = store.section == 2 ? lastTab : 2
               }
             }
             if !compact {
@@ -450,6 +459,9 @@ struct RootView: View {
     .fixedSize(horizontal: false, vertical: true)
     .background(PanelSurface())
     .tint(Palette.accent)
+    .onChange(of: store.section, initial: true) {
+      if isTab { lastTab = store.section }
+    }
     .onGeometryChange(for: CGFloat.self) { p in p.size.height } action: { height in
       if compact, height > 0 {
         EditorPresenter.shared.resizePopover?(NSSize(width: 360, height: height))
@@ -461,11 +473,12 @@ struct RootView: View {
 
   @ViewBuilder
   private var topBar: some View {
-    if store.section < 2 {
+    if isTab {
       CapsuleSegments(
         options: [
           (0, L10n.text("会议", "Conferences", lang: store.lang), upcomingConferenceCount),
-          (1, L10n.text("订阅", "Subscriptions", lang: store.lang), activeSubscriptionCount)
+          (1, L10n.text("订阅", "Subscriptions", lang: store.lang), activeSubscriptionCount),
+          (QuotaTracking.section, L10n.text("额度重置", "Quota Resets", lang: store.lang), 0)
         ],
         selection: $store.section
       )
@@ -476,7 +489,7 @@ struct RootView: View {
         HStack {
           Button {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-              store.section = previousSection == 2 ? 2 : 0
+              store.section = directoryFromSettings ? 2 : 0
             }
           } label: {
             Image(systemName: "chevron.backward")
@@ -515,7 +528,7 @@ struct RootView: View {
         HStack {
           Button {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-              store.section = previousSection < 2 ? previousSection : 0
+              store.section = lastTab
             }
           } label: {
             Image(systemName: "chevron.backward")
@@ -917,6 +930,49 @@ struct RootView: View {
         .padding(.horizontal, Palette.Spacing.xl)
       }
 
+      // Section 2.5: Quota Reset Reminders
+      VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
+        Text(L10n.text("额度重置提醒", "Quota Reset Reminders", lang: store.lang))
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(.secondary)
+          .padding(.horizontal, Palette.Spacing.xl)
+
+        VStack(spacing: 0) {
+          HStack {
+            Label(
+              L10n.text("提醒已公布的自动重置", "Announced Automatic Resets", lang: store.lang),
+              systemImage: "bolt.circle"
+            )
+            .font(.system(size: 12.5))
+            Spacer()
+            Toggle(
+              L10n.text("提醒已公布的自动重置", "Notify for announced automatic resets", lang: store.lang),
+              isOn: Binding(
+                get: { store.data.quotaNotificationsEnabled != false },
+                set: { enabled in store.update { $0.quotaNotificationsEnabled = enabled } }
+              )
+            )
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+          }
+          .padding(.horizontal, Palette.Spacing.xl)
+          .padding(.vertical, 9)
+        }
+        .cardSurface()
+
+        Text(
+          L10n.text(
+            "有重置预告时推送通知；公布确切时刻时，会在重置前 30 分钟再次提醒。预测和重置券仅展示。",
+            "Notifies when a reset is announced, and again 30 minutes before a confirmed time. Estimates and credits are display-only.",
+            lang: store.lang
+          )
+        )
+        .font(.system(size: 10.5))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Palette.Spacing.xl)
+      }
+
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         Text(L10n.text("会议数据", "Conference Data", lang: store.lang))
           .font(.system(size: 12, weight: .semibold))
@@ -930,7 +986,7 @@ struct RootView: View {
             trailingText: L10n.text("已关注 \(store.trackedSeriesKeys.count) 个", "\(store.trackedSeriesKeys.count) tracked", lang: store.lang)
           ) {
             withAnimation(.spring(response: 0.26, dampingFraction: 0.88)) {
-              previousSection = 2
+              directoryFromSettings = true
               store.section = 3
             }
           }

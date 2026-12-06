@@ -30,14 +30,15 @@
   <sub>原生菜单栏界面预览（示例数据） · 需要 macOS 15+ · 支持简体中文 / English 切换</sub>
 </p>
 
-## 菜单栏里的两条时间线
+## 菜单栏里的三条时间线
 
-平时不想老去翻日历和账单，但论文截稿和订阅续费到了临期又不能漏掉。DeadLine 把这两类日期收进 macOS 右上角的一枚沙漏图标里，点开就能在「会议」与「订阅」之间切换。
+平时不想老去翻日历、账单和公告页，但论文截稿、订阅续费和额度临时重置到了临期又不能漏掉。DeadLine 把这三类时间收进 macOS 右上角的一枚沙漏图标里，点开即可在「会议」「订阅」与「额度重置」之间切换。
 
 | 视图 | 能看到什么 | 如何更新与提醒 |
 | --- | --- | --- |
 | **会议** | 摘要、全文与补充材料各阶段倒计时，按紧迫程度排序，支持切换**系统本地时区 / 北京时间（`UTC+8`）**并快速搜索列表。 | 预置常见 AI / CV / ML 顶会，自动从 [CCFDDL](https://ccfddl.com/) 同步更新，支持手动指定多轮次 / Track。 |
 | **订阅** | 分币种月均支出汇总、账期进度条，以及精确到分（`HH:mm`）的到期倒计时。 | 按精确到期时刻提前提醒（**1 天 / 1 小时 / 15 分钟**可选），到期后弹出「已续费 / 未续费」确认条，并保留原锚点日与时刻。 |
+| **额度重置** | Codex 与 Antigravity 的下次重置时间（已确定 / 大概时间 / 未发布）、上次重置时间以及可展开查看的更早重置记录。 | 启动、恢复使用及使用期间约每 15 分钟自动读取 [Codex Resets](https://codex-resets.com) 与 [AGY Reset](https://agyreset.com)；可在设置中开关自动重置提醒。 |
 
 ## 会议截稿追踪
 
@@ -80,8 +81,9 @@
 | 论文全文截稿 | 提前 **30 / 7 / 1 天** | 可在设置中逐项开关 |
 | 摘要 / 注册与补充材料 | 提前 **1 天** | 每个节点提醒一次 |
 | 生效中的订阅 | 精确到期前 **1 天 / 1 小时**（可选 **15 分钟**） | 可在设置中逐项开关，通知中标明具体到期时刻 |
+| 已公布的额度自动重置 | 公布时通知一次；确切时刻前 **30 分钟**再提醒一次 | 可在「设置 → 额度重置提醒」中开关；预测和重置券仅展示 |
 
-**只在你使用电脑时推送，不连环弹出过期通知。** Mac 睡眠或锁屏期间会暂缓推送。等你解锁回到电脑前，系统会按当下剩下的时间，只补发最新一条通知。例如离全文截稿还剩 5 天才打开电脑，只会提示「还有 5 天截稿」，不会把错过的 30 天和 7 天通知一口气全弹出来。点击系统通知会打开独立管理窗口，并直接切到对应的「会议」或「订阅」标签页。
+**只在你使用电脑时推送，不连环弹出过期通知。** Mac 睡眠或锁屏期间会暂缓推送。等你解锁回到电脑前，系统会按当下剩下的时间，只补发最新一条通知。例如离全文截稿还剩 5 天才打开电脑，只会提示「还有 5 天截稿」，不会把错过的 30 天和 7 天通知一口气全弹出来。点击系统通知会打开独立管理窗口，并直接切到对应的「会议」「订阅」或「额度重置」标签页。
 
 ## 日常使用细节
 
@@ -90,11 +92,11 @@
 - **中英双语、开机自启与更新检查。** 界面默认跟随 macOS 系统语言，可在设置中一键切换**跟随系统 / 简体中文 / English**，也可直接开启原生**开机自动启动**（`SMAppService`）或手动检查 GitHub Releases 新版本。
 - **本地存储与防损坏保护。** 全部数据以可读 JSON 保存在 `~/Library/Application Support/ShixuReminders/state.json`（沿用早期目录名），采用原子写入与严格格式校验。如果本地文件出现异常，应用会自动暂停写入，避免覆盖原始数据。
 - **日历导出与备份恢复。** 随时可在设置中一键导出标准 **`.ics` 日历**，或**导出与导入 JSON 备份**。
-- **零第三方依赖。** 纯 Swift 5 与 Apple 系统框架构建。应用仅在同步 CCFDDL 公开日程或手动检查 GitHub Releases 更新时发起只读网络请求，无需账号与 API Key，没有任何遥测上报。
+- **零第三方依赖。** 纯 Swift 5 与 Apple 系统框架构建。应用仅在同步 CCFDDL 公开日程、读取公开额度重置信息或手动检查 GitHub Releases 更新时发起只读网络请求，无需账号与 API Key，不读取个人对话或用量，没有任何遥测上报。额度记录单独缓存在 `quota-cache.json`。
 
 ## 下载与安装
 
-当前版本：**[v1.2.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.2.0)**，支持 **macOS 15（Sequoia）** 及以上系统的 **Apple Silicon（M 系列）** 与 **Intel** Mac。
+当前版本：**[v1.3.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.3.0)**，支持 **macOS 15（Sequoia）** 及以上系统的 **Apple Silicon（M 系列）** 与 **Intel** Mac。
 
 | 平台 | 安装包 |
 | --- | --- |
@@ -135,6 +137,7 @@ open "build/DeadLine.app"
 | [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | 会议数据模型、阶段解析、时间线分组、时区换算与 CCFDDL 合并逻辑 |
 | [`Sources/Subscriptions.swift`](Sources/Subscriptions.swift) | 订阅周期推进、月末/闰年锚点计算与分币种月均支出统计 |
 | [`Sources/Notifications.swift`](Sources/Notifications.swift) | 亮屏提醒规划、去重账本与 `UserNotifications` 推送投递 |
+| [`Sources/QuotaTracking.swift`](Sources/QuotaTracking.swift) / [`QuotaFeeds.swift`](Sources/QuotaFeeds.swift) / [`QuotaPanel.swift`](Sources/QuotaPanel.swift) | 额度重置公开接口拉取、时间精度解析、历史记录合并与卡片面板 |
 | [`Sources/Store.swift`](Sources/Store.swift) | 状态仓库、原子 JSON 持久化、开机自启控制、版本检查与同步节流控制 |
 | [`Sources/Localization.swift`](Sources/Localization.swift) | 简体中文 / English 本地化文案与本地 / 北京时间偏好逻辑 |
 | [`Sources/SelfTests.swift`](Sources/SelfTests.swift) | 内置自检用例（覆盖时区换算、跨月续费、多轮次同步、双语通知与亮屏提醒去重） |

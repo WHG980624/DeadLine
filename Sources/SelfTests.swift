@@ -35,6 +35,47 @@ enum SelfTests {
     try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
     try testV110Features(check)
+    try QuotaFeedTests.run(check)
+    try testQuotaReminders(check)
+  }
+
+  private static func testQuotaReminders(_ check: (Bool, String) throws -> Void) throws {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    var post = QuotaSignal(id: "one", kind: .scheduled, scope: .automatic, publishedAt: now, exactAt: now.addingTimeInterval(3600))
+    func events(_ list: [QuotaSignal], _ at: Date, _ ledger: ReminderLedger? = nil,
+                awake: Bool = true, fresh: Bool = true, current: Bool = true) -> [ReminderEvent] {
+      let snapshot = QuotaSnapshot(checkedAt: at, signals: list, isCurrent: current)
+      return QuotaTracking.reminders(cache: [QuotaFeed.codex.rawValue: snapshot], fresh: fresh ? [.codex] : [], ledger: ledger, now: at,
+                                     lang: .zhHans, zone: TimeZone(secondsFromGMT: 0)!, awake: awake)
+    }
+    var ledger = ReminderLedger()
+    let announced = events([post], now)
+    try check(announced.count == 1 && announced.first?.section == 4 && announced.first?.title.contains("已公布") == true, "临时自动重置：公布时通知，点击直达额度页")
+    guard let first = announced.first else { return }
+    ledger.record(first, now: now)
+    try check(events([post], now, ledger).isEmpty, "刷新与重新读取同一公告不重复弹窗")
+    let soon = now.addingTimeInterval(31 * 60)
+    let near = events([post], soon, ledger)
+    try check(near.count == 1 && near.first?.title.contains("29 分钟") == true, "精确时刻进入最后 30 分钟才通知，显示真实剩余分钟数")
+    if let event = near.first { ledger.record(event, now: soon) }
+    try check(events([post], soon, ledger).isEmpty && events([post], now.addingTimeInterval(3600)).isEmpty, "不会补发重复或已过期的临近提醒")
+    post.exactAt = now.addingTimeInterval(7200)
+    try check(events([post], now, ledger).count == 1, "同一预告改期会按新的时刻提醒")
+    let day = QuotaSignal(id: "day", kind: .scheduled, scope: .automatic, publishedAt: now, startsAt: now, endsAt: now.addingTimeInterval(3600))
+    let range = events([day], now)
+    var rangeLedger = ReminderLedger()
+    if let event = range.first { rangeLedger.record(event, now: now) }
+    try check(range.first?.body.contains("大概在") == true && events([day], soon, rangeLedger).isEmpty, "时间窗口只报一次，不把上限当成精确时刻")
+    let approxDay = QuotaSignal(id: "approx-day", kind: .scheduled, scope: .automatic, publishedAt: now, estimatedAt: now.addingTimeInterval(3600), dateOnly: true)
+    let approxEvents = events([approxDay], now)
+    var approxLedger = ReminderLedger()
+    if let event = approxEvents.first { approxLedger.record(event, now: now) }
+    try check(approxEvents.first?.body.contains("大概是") == true && events([approxDay], soon, approxLedger).isEmpty, "仅到日期的大致排期只报一次，不触发 30 分钟倒计时")
+    let done = QuotaSignal(id: post.id, kind: .completed, scope: .automatic, publishedAt: now)
+    let credits = QuotaSignal(id: "credit", kind: .scheduled, scope: .credit, publishedAt: now)
+    let forecast = QuotaSignal(id: "guess", kind: .forecast, scope: .automatic, publishedAt: now)
+    try check(events([done, post, credits, forecast], now).isEmpty, "已兑现、社区预测和重置券均不误发赶用提醒")
+    try check(events([post], now, awake: false).isEmpty && events([post], now, fresh: false).isEmpty && events([post], now, current: false).isEmpty, "休眠、未重新核实或上游停滞时不推送旧排期")
   }
 
   private static func testCCFDDL(_ check: (Bool, String) throws -> Void) throws {

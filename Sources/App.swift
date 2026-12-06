@@ -50,6 +50,7 @@ enum MenuIcon {
       Task { @MainActor in
         guard let self else { return }
         self.store.now=Date();self.updateStatus()
+        if self.sessionAvailable { await self.store.refreshQuotaFeeds() }
         await self.store.refreshNotifications()
       }
     }
@@ -59,12 +60,19 @@ enum MenuIcon {
     let workspace = NSWorkspace.shared.notificationCenter
     workspace.addObserver(self,selector:#selector(sleeping),name:NSWorkspace.willSleepNotification,object:nil)
     workspace.addObserver(self,selector:#selector(wake),name:NSWorkspace.didWakeNotification,object:nil)
+    for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+      workspace.addObserver(self,selector:#selector(pauseQuota),name:name,object:nil)
+    }
+    let distributed = DistributedNotificationCenter.default()
+    distributed.addObserver(self, selector: #selector(pauseQuota), name: .init("com.apple.screenIsLocked"), object: nil)
+    distributed.addObserver(self, selector: #selector(resumedUse), name: .init("com.apple.screenIsUnlocked"), object: nil)
     for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
       workspace.addObserver(self,selector:#selector(resumedUse),name:name,object:nil)
     }
     updateStatus()
     Task { await store.refreshNotifications(requestPermission:true) }
     Task { await store.refreshConferenceFeed() }
+    if sessionAvailable { Task { await store.refreshQuotaFeeds() } }
     if CommandLine.arguments.contains("--show") { EditorPresenter.shared.management(store:store) }
     if CommandLine.arguments.contains("--show-popover") {DispatchQueue.main.asyncAfter(deadline:.now()+0.3) {self.togglePopover()}}
   }
@@ -87,7 +95,8 @@ enum MenuIcon {
       try? JSONSerialization.data(withJSONObject:report,options:.sortedKeys).write(to:ReminderStore.directory.appendingPathComponent("menu-bar-status.json"),options:.atomic)
     }
   }
-  @objc func sleeping() { awake = false }
+  @objc func pauseQuota() { store.invalidateQuotaSession() }
+  @objc func sleeping() { awake = false; pauseQuota() }
   @objc func wake() {
     awake = true
     resumedUse()
@@ -95,7 +104,10 @@ enum MenuIcon {
   }
   @objc func resumedUse() {
     store.now=Date();updateStatus()
-    Task { await store.refreshNotifications() }
+    Task {
+      if sessionAvailable { await store.refreshQuotaFeeds() }
+      await store.refreshNotifications()
+    }
   }
   @objc func togglePopover() {
     guard let button=status.button else{return}

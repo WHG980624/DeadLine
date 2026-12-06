@@ -10,6 +10,8 @@
 state.json
 menu-bar-status.json
 ccfddl-cache.json
+quota-cache.json
+quota-retry.json
 ShixuReminders/
 *资料.json
 *.ics

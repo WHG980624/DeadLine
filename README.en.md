@@ -30,14 +30,15 @@
   <sub>Native menu bar UI preview (sample data) · macOS 15+ · English &amp; Simplified Chinese interface</sub>
 </p>
 
-## Two timelines in one menu bar
+## Three timelines in one menu bar
 
-You don't want to keep checking calendars and billing pages every day, yet paper deadlines and subscription renewals are easy to miss right before they hit. DeadLine puts both behind a single hourglass icon in the macOS menu bar so you can switch between **Conferences** and **Subscriptions** in one click.
+You don't want to keep checking calendars, billing pages, and announcement trackers every day, yet paper deadlines, subscription renewals, and extra quota resets are easy to miss right before they hit. DeadLine puts all three behind a single hourglass icon in the macOS menu bar so you can switch between **Conferences**, **Subscriptions**, and **Quota Resets** in one click.
 
 | View | What you see at a glance | How it stays current |
 | --- | --- | --- |
 | **Conferences** | Abstract, full-paper, and supplementary cutoffs sorted by urgency in your **Local** or **Beijing (`UTC+8`)** timezone, with quick inline list filtering. | Ships with a starter AI/CV/ML conference catalog and syncs confirmed updates from [CCFDDL](https://ccfddl.com/) automatically, including track/round selection. |
 | **Subscriptions** | Per-currency monthly spend summary, cycle progress bars, and exact due-time (`HH:mm`) countdowns. | Reminds ahead of the exact due minute (**1d / 1h / 15m**), surfaces **Renewed / Not Renewed** once due, and preserves your billing anchor day and time. |
+| **Quota Resets** | Next reset timing (confirmed time, approximate date/time, or not announced), last reset time, and a collapsible history list for Codex and Antigravity. | Checks [Codex Resets](https://codex-resets.com) and [AGY Reset](https://agyreset.com) on launch, on wake, and about every 15 minutes while in use; toggle alerts in Settings. |
 
 ## Conference deadlines
 
@@ -80,8 +81,9 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 | Full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
 | Abstract / registration & supplement | **1 day** before | Single reminder per stage |
 | Active subscription | **1 day / 1 hour** before exact due time (optional **15 min**) | Each lead window can be toggled in Settings; shows exact `HH:mm` in the alert |
+| Announced automatic quota reset | Once on announcement; again **30 min** before a confirmed time | Toggle in **Settings → Quota Reset Reminders**; estimates and credits are display-only |
 
-**Awake-only delivery with smart catch-up.** DeadLine checks session state before posting notifications and waits while your Mac is asleep or locked. When you unlock after missing earlier thresholds (say, 5 days before a paper is due), you receive one accurate reminder (*5 days remaining*) rather than a burst of outdated 30-day and 7-day alerts. Clicking a notification opens the standalone management window straight to the matching **Conferences** or **Subscriptions** tab.
+**Awake-only delivery with smart catch-up.** DeadLine checks session state before posting notifications and waits while your Mac is asleep or locked. When you unlock after missing earlier thresholds (say, 5 days before a paper is due), you receive one accurate reminder (*5 days remaining*) rather than a burst of outdated 30-day and 7-day alerts. Clicking a notification opens the standalone management window straight to the matching **Conferences**, **Subscriptions**, or **Quota Resets** tab.
 
 ## Built for everyday macOS use
 
@@ -90,11 +92,11 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 - **Bilingual UI, login toggle & update check.** Automatically follows macOS language preferences (**System**, **English**, or **简体中文**) and lets you switch anytime in Settings alongside a native **Launch at Login** switch (`SMAppService`) and manual GitHub Releases update checks.
 - **Local-first storage & corruption guard.** Everything is stored locally in one human-readable JSON file (`~/Library/Application Support/ShixuReminders/state.json`, keeping the legacy folder name) using atomic writes and strict schema validation. If the file is ever corrupted, writes pause automatically so existing data is never overwritten.
 - **Calendar export & backup restore.** Export deadlines as a standard **`.ics` calendar**, or **export and import JSON backups** right from Settings.
-- **Zero third-party dependencies.** Pure Swift 5 and Apple system frameworks. Network access is limited to read-only requests for the public CCFDDL JSON feed and optional manual update checks via the GitHub Releases API, with no accounts, no API keys, and no telemetry.
+- **Zero third-party dependencies.** Pure Swift 5 and Apple system frameworks. Network access is limited to read-only requests for the public CCFDDL JSON feed, public quota reset trackers, and optional manual update checks via the GitHub Releases API, with no accounts, no API keys, no personal usage access, and no telemetry. Public quota records are cached separately in `quota-cache.json`.
 
 ## Download & install
 
-Current version: **[v1.2.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.2.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
+Current version: **[v1.3.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.3.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
 
 | Platform | Installer |
 | --- | --- |
@@ -135,6 +137,7 @@ open "build/DeadLine.app"
 | [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | Conference schema, stage resolution, timeline grouping, timezone parsing, CCFDDL merge |
 | [`Sources/Subscriptions.swift`](Sources/Subscriptions.swift) | Billing cycle rollover, month-end/leap-year anchor math, per-currency monthly totals |
 | [`Sources/Notifications.swift`](Sources/Notifications.swift) | Awake-only reminder planner, deduplication ledger, `UserNotifications` delivery |
+| [`Sources/QuotaTracking.swift`](Sources/QuotaTracking.swift) / [`QuotaFeeds.swift`](Sources/QuotaFeeds.swift) / [`QuotaPanel.swift`](Sources/QuotaPanel.swift) | Public quota reset feeds, timing precision parser, history merging, and UI cards |
 | [`Sources/Store.swift`](Sources/Store.swift) | Observable state store, atomic JSON persistence, login item control, update check, sync throttling |
 | [`Sources/Localization.swift`](Sources/Localization.swift) | English &amp; Simplified Chinese localization tables and system/Beijing timezone preference |
 | [`Sources/SelfTests.swift`](Sources/SelfTests.swift) | Built-in test suite covering timezones, billing cycles, multi-track sync, localization, and awake reminders |

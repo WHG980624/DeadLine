@@ -18,6 +18,7 @@ struct ReminderData: Codable {
   var subscriptionEnabled = true
   var reminderDays = ReminderPlanner.paperDays
   var subscriptionLeadMinutes: [Int]?
+  var quotaNotificationsEnabled: Bool?
   var muted: Set<String> = []
   var migratedAt: Date?
   var ccfddlLastSync: Date?
@@ -60,6 +61,15 @@ struct ReminderData: Codable {
   nonisolated static let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ShixuReminders")
   let file: URL
   let feedCacheFile: URL
+  let quotaFile: URL
+  private let quotaRetryFile: URL
+  private(set) var quotaCache: [String: QuotaSnapshot] = [:]
+  private(set) var quotaIssues: [String: String] = [:]
+  private(set) var quotaLoading = false
+  private var quotaFresh = Set<QuotaFeed>()
+  private var quotaEpoch: UInt = 0
+  private var quotaRetryAt: [String: Date] = [:]
+  private var quotaLastAttempt: Date?
   var data: ReminderData
   var error: String?
   var blocked = false
@@ -87,7 +97,19 @@ struct ReminderData: Codable {
   init(root: URL = directory) {
     file = root.appendingPathComponent("state.json")
     feedCacheFile = root.appendingPathComponent("ccfddl-cache.json")
+    quotaFile = root.appendingPathComponent("quota-cache.json")
+    quotaRetryFile = root.appendingPathComponent("quota-retry.json")
     data = ReminderData(catalog: .init(version: 1, verifiedOn: "2026-11-23", rankingSource: "", conferences: []), subscriptions: [])
+    if let raw = try? Data(contentsOf: quotaRetryFile), let saved = try? JSONDecoder().decode([String: Date].self, from: raw) {
+      let now = Date()
+      quotaRetryAt = saved.filter { QuotaFeed(rawValue: $0.key) != nil && $0.value > now }
+      for key in quotaRetryAt.keys { quotaIssues[key] = "Retry-After" }
+    }
+    if let raw = try? Data(contentsOf: quotaFile), let saved = try? JSONCodec.decoder.decode([String: QuotaSnapshot].self, from: raw) {
+      quotaCache = saved
+        .filter { QuotaFeed(rawValue: $0.key) != nil }
+        .mapValues { var s = $0; s.isCurrent = false; return s }
+    }
     if let cached = try? Data(contentsOf: feedCacheFile),
        let decoded = try? JSONDecoder().decode(CCFDDL.Feed.self, from: cached),
        !decoded.conferences.isEmpty {
@@ -159,7 +181,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser
@@ -320,6 +342,65 @@ struct ReminderData: Codable {
       ccfddlFailed = true
     }
   }
+  func invalidateQuotaSession() {
+    quotaEpoch &+= 1
+    quotaFresh.removeAll()
+    quotaLastAttempt = nil
+    for key in Array(quotaCache.keys) { quotaCache[key]?.isCurrent = false }
+  }
+
+  private func setQuotaRetry(_ deadline: Date?, for key: String) {
+    guard quotaRetryAt[key] != deadline else { return }
+    quotaRetryAt[key] = deadline
+    quotaRetryAt = quotaRetryAt.filter { $0.value > Date() }
+    // 收到限流响应就记住期限，不用等其他来源完成，也不修改用户备份。
+    try? JSONEncoder().encode(quotaRetryAt).write(to: quotaRetryFile, options: .atomic)
+  }
+
+  func refreshQuotaFeeds(force: Bool = false, load: @escaping @Sendable (QuotaFeed) async throws -> QuotaSnapshot = { try await QuotaHTTP.load($0) }) async {
+    guard !blocked, !quotaLoading else { return }
+    let start = Date()
+    if let last = quotaLastAttempt, (0..<(force ? 15 : QuotaTracking.refreshInterval)).contains(start.timeIntervalSince(last)) { return }
+    quotaLoading = true
+    defer { quotaLoading = false }
+    repeat {
+      let epoch = quotaEpoch, now = Date()
+      quotaLastAttempt = now
+      let feeds = QuotaFeed.allCases.filter { quotaRetryAt[$0.rawValue].map { $0 <= now } ?? true }
+      quotaFresh.subtract(feeds)
+      await withTaskGroup(of: (QuotaFeed, Result<QuotaSnapshot, Error>).self) { group in
+        for feed in feeds {
+          group.addTask { do { return (feed, .success(try await load(feed))) } catch { return (feed, .failure(error)) } }
+        }
+        for await (feed, result) in group where epoch == quotaEpoch {
+          let key = feed.rawValue
+          switch result {
+          case .success(let snapshot):
+            quotaCache[key] = snapshot
+            quotaIssues[key] = nil; setQuotaRetry(nil, for: key)
+            if snapshot.isCurrent { quotaFresh.insert(feed) }
+          case .failure(let error):
+            quotaIssues[key] = error.localizedDescription
+            setQuotaRetry((error as? QuotaFetchError)?.retryAt, for: key)
+            quotaCache[key]?.isCurrent = false
+          }
+        }
+      }
+      // 休眠前发出的请求不能激活唤醒后的旧预告。
+      if quotaEpoch != epoch { if canDeliverReminders() { continue }; return }
+      if !feeds.isEmpty { try? JSONCodec.encoder.encode(quotaCache).write(to: quotaFile, options: .atomic) }
+      self.now = Date()
+      if canDeliverReminders() { await refreshNotifications() }
+      return
+    } while true
+  }
+
+  func quotaReminders(at date: Date) -> [ReminderEvent] {
+    guard data.quotaNotificationsEnabled != false else { return [] }
+    return QuotaTracking.reminders(cache: quotaCache, fresh: quotaFresh, ledger: data.reminderLedger,
+                                   now: date, lang: lang, zone: displayTimeZone, awake: canDeliverReminders())
+  }
+
   func save(_ subscription: Subscription) {
     update { d in
       if let i = d.subscriptions.firstIndex(where: { $0.id == subscription.id }) { d.subscriptions[i] = subscription }
@@ -371,9 +452,12 @@ struct ReminderData: Codable {
           ? (lang.isChinese ? "Mac 醒着并解锁时检查提醒" : "Checks while Mac is awake & unlocked")
           : (lang.isChinese ? "请允许 DeadLine 发送通知" : "Allow DeadLine notifications")
         guard notificationAllowed else { continue }
-        let events = ReminderPlanner.ready(data, now: Date(), awake: canDeliverReminders())
+        let checked = Date()
+        let events = ReminderPlanner.ready(data, now: checked, awake: canDeliverReminders()) + quotaReminders(at: checked)
         for event in events {
-          guard canDeliverReminders(), !resync, Date() < event.deadline else { break }
+          guard canDeliverReminders(), !resync else { break }
+          guard Date() < event.deadline else { continue }
+          if event.section == QuotaTracking.section && !quotaReminders(at: Date()).contains(where: { $0.id == event.id }) { continue }
           try await ReminderNotifications.deliver(event)
           var draft = data
           draft.reminderLedger?.record(event, now: Date())
