@@ -19,15 +19,19 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine 会议面板：展示 CVPR 全文截稿倒计时与 IJCAI、ICML 摘要阶段进度">
-  &nbsp;
-  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine 会议目录面板：支持关键词搜索、CCF 等级与研究方向筛选以及一键关注">
-  &nbsp;
-  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine 订阅面板：展示分币种月均支出与到期项目的续费确认条">
+  <img src="assets/readme/conferences.png" width="45%" alt="DeadLine 会议面板：展示 ISCA、OSDI、IJCAI、ICML 截稿倒计时、三标签栏与搜索入口">
+  &nbsp;&nbsp;
+  <img src="assets/readme/catalog.png" width="45%" alt="DeadLine 会议目录面板：支持关键词搜索、CCF 等级与研究方向筛选以及一键关注">
 </p>
 
 <p align="center">
-  <sub>原生菜单栏界面预览（示例数据） · 需要 macOS 15+ · 支持简体中文 / English 切换</sub>
+  <img src="assets/readme/subscriptions.png" width="45%" alt="DeadLine 订阅面板：展示分币种月均支出、精确到分的到期倒计时与续费确认条">
+  &nbsp;&nbsp;
+  <img src="assets/readme/quota.png" width="45%" alt="DeadLine 额度重置面板：展示 Codex 与 Antigravity 的重置状态、上次重置时间与可折叠更早记录">
+</p>
+
+<p align="center">
+  <sub>原生菜单栏界面预览（v1.3.0） · 需要 macOS 15+ · 支持简体中文 / English 切换</sub>
 </p>
 
 ## 菜单栏里的三条时间线

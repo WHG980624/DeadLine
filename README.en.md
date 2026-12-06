@@ -19,15 +19,19 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="31%" alt="DeadLine Conferences panel showing upcoming CVPR, IJCAI, and ICML submission countdowns and progress bars">
-  &nbsp;
-  <img src="assets/readme/catalog.png" width="31%" alt="DeadLine inline CCFDDL conference directory with search, CCF A/B/C rank filters, domain chips, and one-click follow toggles">
-  &nbsp;
-  <img src="assets/readme/subscriptions.png" width="31%" alt="DeadLine Subscriptions panel showing per-currency monthly spending and due-date renewal confirmation">
+  <img src="assets/readme/conferences.png" width="45%" alt="DeadLine Conferences panel showing real ISCA, OSDI, IJCAI, and ICML submission countdowns, three-tab bar, and search button">
+  &nbsp;&nbsp;
+  <img src="assets/readme/catalog.png" width="45%" alt="DeadLine inline CCFDDL conference directory with search, CCF A/B/C rank filters, domain chips, and one-click follow toggles">
 </p>
 
 <p align="center">
-  <sub>Native menu bar UI preview (sample data) · macOS 15+ · English &amp; Simplified Chinese interface</sub>
+  <img src="assets/readme/subscriptions.png" width="45%" alt="DeadLine Subscriptions panel showing per-currency monthly spending, minute-precise due times, and due-time renewal confirmation">
+  &nbsp;&nbsp;
+  <img src="assets/readme/quota.png" width="45%" alt="DeadLine Quota Resets panel showing Codex and Antigravity reset status, last reset timestamps, and collapsible reset history">
+</p>
+
+<p align="center">
+  <sub>Native menu bar UI preview (v1.3.0) · macOS 15+ · English &amp; Simplified Chinese interface</sub>
 </p>
 
 ## Three timelines in one menu bar
