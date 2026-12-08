@@ -84,6 +84,7 @@ enum ReminderPlanner {
           milestone.date.flatMap { $0 > now ? (milestone, $0) : nil }
         }
         let stages = Shixu.resolvedSubmissionStages(conference)
+        let abstractID = stages.first { $0.id == "abstract" }?.milestoneID
         let paperID = stages.first { $0.id == "paper" }?.milestoneID
         let supplementID = stages.first { $0.id == "supplement" }?.milestoneID
         let name = conference.displayName
@@ -106,7 +107,8 @@ enum ReminderPlanner {
         for (milestone, due) in milestones {
           let remaining = due.timeIntervalSince(now)
           let isPaper = milestone.id == paperID
-          let windows = isPaper ? thresholds : [1]
+          let isAbstract = !isPaper && milestone.id == abstractID
+          let windows = (isPaper || isAbstract) ? thresholds : [1]
           guard let window = windows.first(where: { remaining <= Double($0) * day }) else { continue }
           let id = "shixu-awake-deadline.\(milestone.id).\(window).\(Int(due.timeIntervalSince1970))"
           guard ledger.sent[id] == nil else { continue }
@@ -118,6 +120,14 @@ enum ReminderPlanner {
             } else {
               let unit = daysLeft == 1 ? "day" : "days"
               title = window == 1 ? "\(name) paper due soon!" : "\(name) paper due in \(daysLeft) \(unit)"
+            }
+          } else if isAbstract {
+            let mTitle = L10n.milestoneTitle(milestone.title, lang: lang)
+            if lang.isChinese {
+              title = window == 1 ? "\(name) \(mTitle)即将截止！" : "\(name) \(mTitle)还有 \(daysLeft) 天"
+            } else {
+              let unit = daysLeft == 1 ? "day" : "days"
+              title = window == 1 ? "\(name) \(mTitle) due soon!" : "\(name) \(mTitle) due in \(daysLeft) \(unit)"
             }
           } else if milestone.id == supplementID {
             title = lang.isChinese ? "\(name) 补充材料即将截稿！" : "\(name) supplement due soon!"

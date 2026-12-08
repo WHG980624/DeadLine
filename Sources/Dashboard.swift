@@ -792,7 +792,7 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           HStack {
-            Text(L10n.text("全文截稿提前", "Full-Paper Lead Days", lang: store.lang))
+            Text(L10n.text("摘要与全文提前", "Abstract & Paper", lang: store.lang))
               .font(.system(size: 12.5))
             Spacer()
             HStack(spacing: 5) {
@@ -832,8 +832,8 @@ struct RootView: View {
 
         Text(
           L10n.text(
-            "首次同步到截稿日期时提醒。摘要/注册、补充材料提前 1 天；睡眠或锁屏时暂缓，恢复使用后只补发仍有效的提醒。",
-            "Notifies once when a new deadline appears. Abstract and supplement remind 1 day ahead; missed alerts while asleep are caught up only if still relevant.",
+            "首次同步到截稿日期时提醒。摘要/注册与全文按所选天数提前提醒，补充材料提前 1 天；睡眠或锁屏时暂缓，恢复使用后只补发仍有效的提醒。",
+            "Notifies once when a new deadline appears. Abstract/registration and full-paper follow the selected lead days; supplement reminds 1 day ahead. Missed alerts while asleep catch up only if still relevant.",
             lang: store.lang
           )
         )

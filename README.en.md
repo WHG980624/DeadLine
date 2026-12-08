@@ -82,8 +82,8 @@ You can also switch any subscription between **Active**, **Expired**, **Paused**
 | Trigger | Default timing | Behavior |
 | --- | --- | --- |
 | First confirmed CCFDDL cutoff | Announced once | Fires when a pending or newly added edition gets its first concrete future date |
-| Full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
-| Abstract / registration & supplement | **1 day** before | Single reminder per stage |
+| Abstract / registration & full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
+| Supplementary material | **1 day** before | Single reminder per stage |
 | Active subscription | **1 day / 1 hour** before exact due time (optional **15 min**) | Each lead window can be toggled in Settings; shows exact `HH:mm` in the alert |
 | Announced automatic quota reset | Once on announcement; again **30 min** before a confirmed time | Toggle in **Settings → Quota Reset Reminders**; estimates and credits are display-only |
 

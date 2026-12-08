@@ -305,6 +305,50 @@ enum SelfTests {
     try check(ready(due).isEmpty && ready(supplement.addingTimeInterval(-day)).map(\.title) == ["ICCV 2027 补充材料即将截稿！"],
               "全文截止不补发，补充材料只提前 1 天")
 
+    let ijcaiAbstractDue = date("2027-01-05T11:59:59Z")
+    let ijcaiPaperDue = date("2027-01-12T11:59:59Z")
+    let ijcai = Shixu.Conference(
+      id: "ijcai2027", name: "IJCAI", year: 2027, field: "人工智能", meeting: "",
+      source: "https://2027.ijcai.org/", note: "",
+      milestones: [
+        .init(id: "ijcai27-abstract", title: "摘要注册", due: "2027-01-05T11:59:59Z", original: "AoE"),
+        .init(id: "ijcai27-paper", title: "全文截稿", due: "2027-01-12T11:59:59Z", original: "AoE")
+      ],
+      submissionStages: [
+        .init(id: "abstract", label: "摘要注册", milestoneID: "ijcai27-abstract", note: ""),
+        .init(id: "paper", label: "全文截稿", milestoneID: "ijcai27-paper", note: "")
+      ]
+    )
+    var absData = ReminderData(catalog: .init(version: 1, verifiedOn: "2026-12-08", rankingSource: "", conferences: [ijcai]), subscriptions: [])
+    absData.language = .zhHans
+    absData.timeZonePreference = .beijing
+    absData.reminderLedger = ReminderLedger()
+    let absAt29 = date("2026-12-08T06:16:00Z")
+    let absEvents29 = ReminderPlanner.ready(absData, now: absAt29, awake: true)
+    try check(absEvents29.map(\.title) == ["IJCAI 2027 摘要注册还有 29 天"] &&
+              absEvents29.first?.deadline == ijcaiAbstractDue &&
+              ReminderPlanner.ready(absData, now: absAt29, awake: false).isEmpty,
+              "摘要注册进入 30 天窗口时独立提醒，未到全文 30 天时不提前触发全文")
+    try check(ReminderPlanner.ready(absData, now: ijcaiAbstractDue.addingTimeInterval(-30 * day), awake: true).map(\.title) == ["IJCAI 2027 摘要注册还有 30 天"] &&
+              ReminderPlanner.ready(absData, now: ijcaiAbstractDue.addingTimeInterval(-7 * day), awake: true).map(\.title) == ["IJCAI 2027 摘要注册还有 7 天", "IJCAI 2027 还有 14 天截稿"] &&
+              ReminderPlanner.ready(absData, now: ijcaiAbstractDue.addingTimeInterval(-day), awake: true).map(\.title) == ["IJCAI 2027 摘要注册即将截止！", "IJCAI 2027 还有 8 天截稿"],
+              "摘要注册同样支持 30、7、1 天窗口并与全文分别计算")
+    absData.reminderLedger?.record(absEvents29[0], now: absAt29)
+    try check(ReminderPlanner.ready(absData, now: absAt29.addingTimeInterval(3600), awake: true).isEmpty &&
+              ReminderPlanner.ready(absData, now: ijcaiPaperDue.addingTimeInterval(-30 * day), awake: true).map(\.title) == ["IJCAI 2027 还有 30 天截稿"],
+              "摘要 30 天提醒发过即去重，不影响后续全文 30 天提醒")
+    var absToggleData = absData
+    absToggleData.reminderLedger = ReminderLedger()
+    absToggleData.reminderDays = [7, 1]
+    try check(ReminderPlanner.ready(absToggleData, now: absAt29, awake: true).isEmpty &&
+              ReminderPlanner.ready(absToggleData, now: ijcaiAbstractDue.addingTimeInterval(-7 * day), awake: true).map(\.title) == ["IJCAI 2027 摘要注册还有 7 天"],
+              "关闭 30 天选项会同步关闭摘要与全文的 30 天提醒")
+    absToggleData.reminderDays = [30, 7, 1]
+    absToggleData.language = .en
+    try check(ReminderPlanner.ready(absToggleData, now: absAt29, awake: true).map(\.title) == ["IJCAI 2027 Abstract / Reg. due in 29 days"] &&
+              ReminderPlanner.ready(absToggleData, now: ijcaiAbstractDue.addingTimeInterval(-day), awake: true).first?.title == "IJCAI 2027 Abstract / Reg. due soon!",
+              "英文摘要提醒在多天与 1 天窗口使用正确文案")
+
     var subscription = Subscription()
     subscription.name = "Codex"
     subscription.timeZone = "Asia/Shanghai"
