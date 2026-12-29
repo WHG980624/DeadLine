@@ -3,7 +3,7 @@
 # DeadLine 使用指南
 
 <p align="center">
-  <a href="assets/readme/demo-zh.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-zh-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-zh.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.webp"><img src="assets/readme/demo-zh.webp" width="100%" alt="DeadLine 动画演示。点开菜单栏的沙漏，查看会议截稿与投稿进度、确认订阅续费、接收额外重置提醒。现已支持 macOS 和 Windows。"></picture></a>
+  <a href="assets/readme/guide-demo-zh-light.gif"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/guide-poster-zh-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/guide-poster-zh-light.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/guide-demo-zh-dark.gif"><img src="assets/readme/guide-demo-zh-light.gif" width="100%" alt="从 Mac 菜单栏打开 DeadLine，查看会议截稿时间、同步投稿进度、确认订阅续费、查看额度重置。写作时，截稿提醒会在右上角弹出。"></picture></a>
 </p>
 
 ## 初次使用

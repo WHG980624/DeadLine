@@ -3,68 +3,76 @@
 # DeadLine User Guide
 
 <p align="center">
-  <a href="assets/readme/demo-en.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-en-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-en.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-en-dark.webp"><img src="assets/readme/demo-en.webp" width="100%" alt="DeadLine in action. Check deadlines, track a paper, confirm a renewal and see an off-cycle quota reset. Available on macOS and Windows."></picture></a>
+  <a href="assets/readme/guide-demo-en-light.gif"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/guide-poster-en-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/guide-poster-en-light.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/guide-demo-en-dark.gif"><img src="assets/readme/guide-demo-en-light.gif" width="100%" alt="DeadLine in the Mac menu bar shows conference deadlines, a new review on OpenReview, a subscription renewal, and quota resets. An abstract deadline reminder appears above the draft."></picture></a>
 </p>
 
 ## Installation
 
 ### Windows 11 x64
 
-1. [Download DeadLine 1.0.0 for Windows](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip), extract the entire ZIP and run `DeadLine.exe`. The app includes .NET and requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The Windows interface is in Simplified Chinese.
-2. Click the green icon by the clock to open the panel. Check hidden icons if needed. Click again, click outside the panel or press Esc to hide it. Right-click for settings or to quit.
-3. In **投稿进度** (Papers), select **+**, choose a platform, sign in on its website and select **同步投稿** (Sync). See the [Windows guide in Chinese](windows/README.md) for details.
+1. [Download DeadLine 1.0.0 for Windows](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip), extract all files from the ZIP archive, and run `DeadLine.exe`. The download includes .NET. You’ll also need the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The Windows interface is in Simplified Chinese.
+2. Click the green DeadLine icon in the system tray to open the panel. If you don’t see it, click the arrow next to the clock. To close the panel, press Esc, click outside it, or click the icon again. Right-click the icon for settings or to quit.
+3. To track a submission, open **投稿进度** (Papers), click **+**, and choose a platform. Follow the instructions on the platform’s website, then click **同步投稿** (Sync submissions). See the [Windows guide in Chinese](windows/README.md) for details.
 
 ### macOS 15 and later
 
-1. [Download DeadLine 1.0.0 for Mac](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg), open the DMG and drag DeadLine into Applications. You can also [build from source](#build-from-source).
-2. Allow notifications and click the hourglass in the menu bar. On a fresh install, all four tabs start empty. Click **+** to add a conference, subscription, or quota service. In **Papers**, choose a platform.
-3. Keep DeadLine running to receive reminders. To enable **Launch at Login**, move the app to **Applications** first.
+1. [Download DeadLine 1.0.0 for Mac](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg), open the DMG, and drag DeadLine to the Applications folder. You can also [build from source](#build-from-source).
+2. Open DeadLine, allow notifications, and click the hourglass in the menu bar. All four tabs start empty. Click **+** in **Conferences**, **Subscriptions**, or **Resets** to add an item. In **Papers**, choose a submission platform.
+3. Keep DeadLine running to receive reminders. To start it automatically when you sign in, turn on **Launch at Login** in Settings.
 
-The following sections describe the Mac app.
+The rest of this guide covers the Mac app.
 
 ## Conference deadlines
 
-In **Conferences**, click **+** and search by conference acronym. Filter the [CCFDDL](https://ccfddl.com/) directory by research area or CCF rank. For conferences with multiple rounds or tracks, select the one you plan to submit to. You can add unlisted conferences and journals manually.
+In **Conferences**, click **+** and search for a conference by its acronym. You can also filter the [CCFDDL](https://ccfddl.com/) directory by research area or CCF rank. If a conference has multiple submission rounds or tracks, choose the one you plan to submit to. You can add conferences and journals manually if they aren’t listed.
 
 Expand a conference to see the deadlines for the abstract, full paper, and supplementary materials. The next deadline appears first. Use `⌘F` to find a conference you already follow. Right-click its card to copy a deadline or open the call for papers.
 
 ### Dates and time zones
 
-Display deadlines in local time or Beijing time. Hover over a date to see the time and time zone published by the conference.
+Choose your local time zone or Beijing time. Hover over any deadline to see the original time and time zone listed by the conference.
 
-- **Calendar updates.** DeadLine keeps a local copy of the calendar for 24 hours after each successful sync. To refresh it sooner, open Settings and choose **Sync CCFDDL Now**.
-- **Schedule changes.** DeadLine reschedules reminders when dates change. It keeps your notes, selected round or track, and any supplementary deadlines you added. Dates marked `TBD` never replace confirmed dates.
-- **Pending dates.** If the abstract deadline has passed and the full paper deadline is still unknown, the conference stays under **TBA**.
+- **Calendar updates.** After a successful sync, DeadLine uses the saved calendar for 24 hours. To check for changes sooner, open Settings and click **Sync CCFDDL Now**.
+- **Schedule changes.** When a deadline changes, DeadLine updates your reminders and keeps your notes, your chosen round or track, and any deadlines you added for supplementary materials. A `TBD` entry never replaces a confirmed date.
+- **Pending dates.** If the abstract deadline passes before the conference announces the full paper deadline, the conference stays under **TBA**.
 - **Past conferences.** A conference leaves the main list 30 days after its last deadline. It remains in your backup.
 
 Always confirm the final submission deadline on the conference website.
 
 ## Submission tracking
 
-Open **Papers** and select a platform. Use **+** to add another one later.
+Open **Papers** and choose a submission platform. To add another platform later, click **+**. For platforms marked **Beta**, click **Sync submissions** once your submission list or search results appear.
 
-- **OpenReview** tracks new reviews, replies, and decisions. **IEEE Publishing Portal** tracks manuscript status, decisions, and revision requests. Sign in on the platform’s website in the window that opens.
-- **Elsevier** requires the manuscript number and the corresponding author’s name. Enter both on the publisher’s website, then select **Sync submissions** on the results page.
-- For **Microsoft CMT, Springer Nature, Taylor & Francis and Wiley**, open the author dashboard and sync once the submission list loads. Some platforms are still labeled **Beta** in the app.
+| Platform | How to sync |
+| --- | --- |
+| **OpenReview** | Sign in to track reviews, replies, and decisions. If the window stays open, click **Sync submissions**. |
+| **IEEE Publishing Portal** | Sign in and open **My Manuscripts**. Click **Sync submissions** to track status changes, decisions, and revision requests. |
+| **Elsevier** | On Elsevier’s website, enter the manuscript number and the corresponding author’s name in English. Open the search results. |
+| **Microsoft CMT** | Open **My Conferences** or the **Author Console** for a specific conference. |
+| **Springer Nature** | Go to **Your research → Submitted**. |
+| **Taylor & Francis** | Open **Author Dashboard**. |
+| **Wiley** | Open **My dashboard**. |
 
-DeadLine checks for changes every 24 hours while running. Select **Sync now** to check sooner. If an email specifies a response or revision deadline, expand the paper and select **Add deadline**. Alerts are scheduled for 7 days, 1 day, and 1 hour before the deadline.
+DeadLine checks for updates every 24 hours while it’s running. Click **Sync now** to check sooner.
 
-**Remove from bar** pauses checks and alerts, keeping your session and records. **Disconnect** clears the local session, records, and deadlines for that platform. Neither action changes your submissions on the website.
+If you receive a rebuttal or revision deadline by email, expand the submission and click **Add deadline**. DeadLine reminds you 7 days, 1 day, and 1 hour before the deadline.
+
+**Remove from bar** pauses checks and notifications for that platform. You stay signed in and keep your submission history. **Disconnect** clears the sign-in session, submission history, and custom deadlines for that platform on this Mac. Neither option changes your submissions on the platform’s website.
 
 ## Subscriptions and billing
 
-In **Subscriptions**, enter the subscription name, price, and billing cycle. Set the due date and time to the minute. DeadLine uses those details to schedule reminders. It never signs in to the service or processes payments.
+In **Subscriptions**, click **+** and enter the name, price, currency, and billing cycle. Set the date and time the subscription renews or expires. DeadLine uses this information to schedule reminders. It never signs in to your accounts or processes payments.
 
-At the end of each billing cycle, the subscription card offers two options.
+When a subscription is due, choose one of the two options on its card.
 
-| Option | What changes |
+| Option | What happens |
 | --- | --- |
-| **Renewed** | Advances the due date by one cycle from the previous due date, even if you confirm late. |
-| **Not Renewed** | Marks the subscription as expired and keeps the due date and notes in case you resubscribe. |
+| **Renewed** | DeadLine calculates the next due date from the previous one. Confirming late won’t change your billing date. |
+| **Not Renewed** | DeadLine marks the subscription as expired and keeps the due date and notes in case you resubscribe. |
 
 ### Billing cycles
 
-Choose a monthly, quarterly, or annual plan, or set a custom billing cycle of 1 to 3,650 days. If a month is too short for the usual billing date, DeadLine uses the last day of that month. The original billing date applies again as soon as it’s available.
+Choose monthly, quarterly, or yearly billing, or set a custom cycle of 1 to 3,650 days. If a month is too short for your usual billing date, DeadLine uses the last day of that month without changing your regular billing schedule.
 
 ### Monthly spending
 
@@ -72,15 +80,18 @@ DeadLine calculates average monthly spending for active subscriptions. It divide
 
 Totals are shown separately for `CNY`, `USD`, `HKD`, `EUR`, `GBP`, and `JPY`. DeadLine doesn’t convert between currencies.
 
-Only active subscriptions trigger reminders. Marking a subscription as paused, canceled, or expired changes only your local record.
+Only active subscriptions trigger reminders. Changing a subscription’s status in DeadLine has no effect on your account with the provider.
 
 ## AI quota resets
 
-In **Resets**, click **+**, select the services to follow and click **Done**. DeadLine only checks the services you select. All icons ship with the app, including the ChatGPT icon for Codex.
+In **Resets**, click **+**, choose the services you want to follow, and click **Done**. All icons are included with DeadLine. Codex uses the ChatGPT icon.
 
-Click **+** again to change your selection. Removing a service also cancels its personal reset reminder.
+Click **+** again to change your selection. Removing a service also cancels any personal reminder you set for it.
 
-While you use your Mac, DeadLine checks for off-cycle quota resets about every 15 minutes. The first check loads the existing history silently. After that, DeadLine alerts you when it detects a reset confirmed that day, even if the provider gave no advance notice.
+While you’re using your Mac, DeadLine checks public reports of off-cycle quota resets about every 15 minutes. It checks only the services you follow. The first check loads past resets without sending notifications.
+
+- **Announced resets.** DeadLine alerts you when it finds an announcement. If the provider gives an exact time, you’ll get another reminder 30 minutes before the reset.
+- **Unannounced resets.** You’ll get an alert as soon as DeadLine finds a new report confirming a reset for that day.
 
 | Service | Source | Coverage |
 | --- | --- | --- |
@@ -88,23 +99,23 @@ While you use your Mac, DeadLine checks for off-cycle quota resets about every 1
 | Antigravity | [AGY Reset](https://agyreset.com) | Reset times and affected models |
 | Claude | [Claude Resets](https://claude-resets.com) | Confirmed resets, eligible plans, and reset credits |
 
-Confirmed resets stay marked **Reset** until midnight in the selected time zone, then move to history. Estimates and reset credits appear in the panel without triggering alerts. Right-click a service name to check the source.
+Confirmed resets stay marked **Reset** until midnight in your selected time zone, then move to history. Estimates and reset credits appear in the panel but don’t trigger reminders. Right-click a service name to view the source.
 
 ### Personal reminders
 
-Open **Settings → Quota Reset Reminders → Routine reset reminders** and enter the next reset time shown in your account. DeadLine sends one reminder 30 minutes before that time. Personal reminders never appear in the public reset history.
+For your account’s regular quota reset, go to **Settings → Quota Reset Reminders → Routine reset reminders**. Enter the next reset time shown in your account. DeadLine sends a single reminder 30 minutes beforehand. These reminders stay separate from the public reset history.
 
 ## Data and privacy
 
 DeadLine stores your conferences, submission history, subscriptions, and personal reminders on your Mac. No DeadLine account or API key is required. The app doesn’t read your chats, payment details, or remaining quota.
 
-DeadLine contacts CCFDDL for conference dates, the public trackers listed above for quota resets, and GitHub when you check for updates. Submission tracking uses the platforms you connect. Elsevier result links are kept in your Mac’s Keychain.
+DeadLine contacts CCFDDL for conference dates, the public trackers listed above for quota resets, and GitHub when you check for updates. DeadLine checks for submission updates only on platforms you’ve connected and kept in the **Papers** tab. It saves links to Elsevier search results in your Mac’s keychain.
 
 ### Calendar export and backups
 
 In Settings, export an `.ics` file to add deadlines to your calendar. The JSON backup includes conferences, subscriptions, and reminder settings. Submission records and sign-in sessions are stored separately.
 
-The app stores its files in `~/Library/Application Support/ShixuReminders/`. The file `state.json` contains your conferences, subscriptions, and settings. Public reset records are cached in `quota-cache.json`. If DeadLine can’t read `state.json`, it pauses writes to protect the existing file.
+The app stores its files in `~/Library/Application Support/ShixuReminders/`. The file `state.json` contains your conferences, subscriptions, and settings. Public reset records are cached in `quota-cache.json`. If DeadLine can’t read `state.json`, it stops saving changes to avoid overwriting the file.
 
 ## Build from source
 
