@@ -3,12 +3,7 @@
 # DeadLine 使用指南
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 680px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-guide-map-zh-dark.svg">
-    <source media="(max-width: 680px)" srcset="assets/readme/compact-guide-map-zh-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/guide-map-zh-dark.svg">
-    <img src="assets/readme/guide-map-zh-light.svg" width="100%" alt="会议摘要与全文分别在截止前 30 天、7 天和 1 天提醒。订阅默认提前 1 天和 1 小时提醒，可加选 15 分钟。额外重置有预告时通知，时间确定后提前 30 分钟再提醒。个人自然重置可单独设置。">
-  </picture>
+  <a href="assets/readme/demo-zh.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-zh-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-zh.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.webp"><img src="assets/readme/demo-zh.webp" width="100%" alt="DeadLine 动画演示。点开菜单栏的沙漏，查看会议截稿与投稿进度、确认订阅续费、接收额外重置提醒。现已支持 macOS 和 Windows。"></picture></a>
 </p>
 
 ## 初次使用
@@ -45,7 +40,8 @@
 首次打开「投稿进度」时，直接选择平台。之后可以点「＋」添加其他平台。
 
 - **OpenReview** 可查看评审、讨论回复和审稿决定。**IEEE Publishing Portal** 可查看稿件状态、审稿决定和返修要求。选好平台后，在打开的官网窗口登录。
-- **Microsoft CMT、Elsevier、Springer Nature、Taylor & Francis 和 Wiley** 目前为试用功能。使用 Elsevier 时，在官网填写稿号和通讯作者英文姓名，看到查询结果后点「同步投稿」。
+- **Elsevier** 需要先在官网填写稿号和通讯作者英文姓名。看到查询结果后，点「同步投稿」保存这篇稿件。
+- **Microsoft CMT、Springer Nature、Taylor & Francis 和 Wiley** 在作者页面同步稿件。部分平台在应用内仍标有「试用」。
 
 DeadLine 运行时每隔 24 小时检查一次。想随时查看，可以点「立即同步」。如果邮件里另有回复或返修期限，展开稿件，点「添加回复期限」。截止前 7 天、1 天和 1 小时会收到提醒。
 

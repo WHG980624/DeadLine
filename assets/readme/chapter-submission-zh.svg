@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="148" viewBox="0 0 1200 148" role="img" aria-labelledby="title description">
-  <title id="title">摘要与全文截稿提醒</title>
-  <desc id="description">01 · 学术会议</desc>
+  <title id="title">从摘要注册到审稿决定</title>
+  <desc id="description">01 · 论文投稿</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#8BA998" stroke-width="1.3" opacity="0.18"/>
@@ -75,9 +75,9 @@
     <path d="M1093.9 15.8 L1093.5 12.3" stroke="#8BA998" stroke-width="1.8" opacity="0.45"/>
   </g>
   <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Helvetica Neue,Arial,sans-serif">
-    <text x="50" y="41" fill="#425B51" font-size="19" letter-spacing="2.1" font-weight="650">01 · 学术会议</text>
+    <text x="50" y="41" fill="#425B51" font-size="19" letter-spacing="2.1" font-weight="650">01 · 论文投稿</text>
     <rect x="50" y="56" width="54" height="5.5" rx="2.75" fill="#1C7657"/>
-    <text x="49" y="115" fill="#182921" font-size="42" letter-spacing="0" font-weight="700">摘要与全文截稿提醒</text>
+    <text x="49" y="115" fill="#182921" font-size="42" letter-spacing="0" font-weight="700">从摘要注册到审稿决定</text>
     <text x="1100" y="92" text-anchor="middle" font-size="53" font-weight="670" letter-spacing="-1.6" fill="#425B51" opacity="0.72">01</text>
   </g>
 </svg>
