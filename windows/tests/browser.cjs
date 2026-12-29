@@ -4,6 +4,7 @@ const assert=require('node:assert/strict')
 const path=require('node:path'),fs=require('node:fs')
 const root=path.resolve(__dirname,'..')
 const read=key=>fs.readFileSync(path.join(root,key),'utf8')
+const version=read('DeadLine.csproj').match(/<Version>([^<]+)/)[1]
 const out=process.env.PREVIEW_DIR
 const time=Date.now(),day=86400000,iso=n=>new Date(time+n*day).toISOString()
 const feeds={
@@ -50,7 +51,7 @@ async function run(browser){
  })
  await p.exposeFunction('callNative',async ({op,data,id})=>{
   calls.push(op);let value
-  if(op==='init')value={state,smoke:false,startup:false}
+  if(op==='init')value={state,smoke:false,startup:false,version}
   if(op==='save')state=JSON.stringify(data)
   if(op==='portal'){
    if(broken)return {id,error:'network'}
@@ -112,7 +113,7 @@ async function run(browser){
   await capture('resets')
   await act('routine','codex');await p.fill('dialog input[name=due]',iso(2).slice(0,16));await save();await verify('自然重置')
   broken=true;await act('refresh','reset');await verify('显示已有记录')
-  broken=false;await act('refresh','reset');await act('settings');await act('test')
+  broken=false;await act('refresh','reset');await act('settings');await verify('Windows '+version);await act('test')
   await act('back');await p.reload();await verify('DemoConf');await act('tab','reset');await verify('自然重置')
   await act('tab','papers');await act('all');await p.locator('dialog [data-act=platform][data-id=openreview]').click();await verify('手动')
   await p.setViewportSize({width:355,height:440});await p.emulateMedia({colorScheme:'dark'});await capture('narrow')

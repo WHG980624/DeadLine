@@ -490,7 +490,7 @@ document.addEventListener('keydown',e=>{
 async function start(){
   try{
     const config=await rpc('init')
-    view.startup=config.startup;smoke=config.smoke
+    view.version=config.version;view.startup=config.startup;smoke=config.smoke
     s=loadState(config.state)
     draw(true)
     if(smoke||config.state==null)await save()

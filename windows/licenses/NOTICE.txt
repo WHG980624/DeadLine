@@ -1,4 +1,4 @@
-DeadLine for Windows 0.1 preview
+DeadLine for Windows 1.0.0
 
 DeadLine original work and artwork
 See LICENSE.txt and previous-MIT.txt.

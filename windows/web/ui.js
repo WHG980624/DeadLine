@@ -61,7 +61,7 @@ export function display(state,view,now){
       <div class="bar">本地备份<div class="tools">${btn('export','导出','plain small')}${btn('import','导入','plain small')}</div></div>
       ${note('备份包括会议、订阅、平台选择和自然重置提醒。账号、稿件与登录信息仅保留在本机。')}</div>
       ${note('关闭窗口后，DeadLine 会留在系统托盘。退出程序后暂停提醒。')}
-      <div class="bar">${meta('DeadLine  ·  Windows 0.1 预览版')}${btn('quit','退出应用','small danger')}</div></div>`
+      <div class="bar">${meta('DeadLine  ·  Windows '+view.version)}${btn('quit','退出应用','small danger')}</div></div>`
   }else if(tab==='conf'){
     top=`<h1>会议截止</h1><div class="tools">${state.conf.some(c=>c.ref)?refresh('conf'):''}${add}</div>`
     const active=[],past=[]

@@ -5,26 +5,30 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
-    <img src="assets/readme/hero-zh-light.png" width="100%" alt="DeadLine · Mac 菜单栏中的会议、订阅和额度重置面板">
+    <img src="assets/readme/hero-zh-light.png" width="100%" alt="DeadLine · macOS 与 Windows 上的会议截稿、投稿进度、订阅续费和额度重置提醒">
   </picture>
 </p>
 
 <p align="center">
   <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>&nbsp;
-  <a href="windows/README.md"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-windows.svg"><img src="assets/readme/windows.svg" alt="Windows 11 x64 · v0.1.0-preview.1"></picture></a>&nbsp;
+  <a href="windows/README.md"><img src="assets/readme/windows.svg" width="142" alt="Windows 11 x64 · v1.0.0"></a>&nbsp;
   <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>
 </p>
 
 <p align="center">
-  <strong>给科研人的提醒工具，常驻 Mac 菜单栏或 Windows 系统托盘</strong><br>
-  会议截稿 &nbsp;·&nbsp; 投稿进度 &nbsp;·&nbsp; 订阅到期 &nbsp;·&nbsp; AI 额度重置
+  <strong>面向科研人员的截稿提醒与投稿跟踪工具</strong><br>
+  在 macOS 菜单栏或 Windows 系统托盘中，查看近期截止日期与待回复的稿件。
 </p>
 
 <p align="center">
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-zh.svg" alt="下载 DeadLine macOS 通用版"></picture></a>&nbsp;
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-zh.svg" alt="下载 DeadLine Windows 11 x64 预览版"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-zh.svg" alt="下载 DeadLine 1.0.0 macOS 通用版"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-zh.svg" alt="下载 DeadLine 1.0.0 Windows 11 x64 版"></picture></a>&nbsp;
   <a href="GUIDE.md"><img src="assets/readme/guide-zh.svg" width="114" alt="阅读 DeadLine 使用指南"></a>
 </p>
+
+选定会议和投稿轮次后，DeadLine 会在摘要注册、全文提交和补充材料截止前分别提醒你。投稿后，它会每天检查已连接的投稿平台，在有新评审、审稿决定或返修要求时通知你。
+
+你还可以在同一个面板查看订阅续费日和 AI 额度重置公告。会议、稿件和个人提醒保存在本机，无需注册 DeadLine 账号。
 
 <p align="center">
   <picture>
@@ -33,7 +37,7 @@
   </picture>
 </p>
 
-关注会议后，DeadLine 会按摘要和全文各自的截止时间提前提醒你。
+选择目标会议和投稿轮次后，面板会按截止时间排序。摘要注册截止后，倒计时自动切换到全文提交。
 
 <p align="center">
   <picture>
@@ -44,11 +48,13 @@
   </picture>
 </p>
 
-离截稿最近的会议排在最前面。摘要截止后，卡片自动切换到全文倒计时。
+会议日程与 [CCFDDL](https://ccfddl.com/) 同步，也可以手动添加。截止时间可按本地时间或北京时间显示。
 
-会议日程与 [CCFDDL](https://ccfddl.com/) 同步。你可以只关注特定的投稿轮次或 Track。截稿时间可按本地时间或北京时间显示，同时保留会议公布的原始时区。
+### 投稿进度与返修期限
 
-**投稿后**，在[投稿进度](GUIDE.md#投稿进度)里连接 OpenReview 或 IEEE。DeadLine 每天检查一次，有新评审、讨论回复或审稿决定时会提醒你。邮件里收到的回复或返修期限，也可以直接补到稿件上。
+在「投稿进度」选择 OpenReview、IEEE 等平台，登录官网后即可跟踪自己的稿件。收到更新提醒后，展开稿件可查看进度记录，评审原文和决定信请到官网或邮箱查看。
+
+如果编辑在邮件中要求 30 天内返修，可以输入起算日期和天数，核对截止时间后保存。DeadLine 会在截止前 7 天、1 天和 1 小时提醒你，无需授权访问邮箱。
 
 <p align="center">
   <picture>
@@ -121,15 +127,15 @@
 | 版本 | 安装与打开 |
 | :--- | :--- |
 | [macOS 15+ · DMG](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg) | 支持 Apple 芯片和 Intel 芯片。打开 DMG，将 DeadLine 拖入「应用程序」，启动后点击菜单栏的沙漏。 |
-| [Windows 11 x64 · ZIP](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip) | 完整解压后打开 `DeadLine.exe`，点击时钟旁的绿色图标。如未显示，请展开隐藏图标。当前为未签名预览版，需安装 WebView2 运行时。 |
+| [Windows 11 x64 · ZIP](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip) | 完整解压后打开 `DeadLine.exe`，点击时钟旁的绿色图标。如未显示，请展开隐藏图标。Windows 版尚未签名，需要 WebView2 运行时。 |
 
-首次使用时，四个页面均为空。点「＋」添加会议、订阅和额度平台。跟踪投稿时，选择常用平台并在官网登录。上图为 Mac 版示例。
+首次使用时，四个页面均为空。点「＋」添加会议、订阅和额度平台。跟踪投稿时，选择常用平台并在官网登录。文中的界面以 Mac 版为例。
 
 [Mac 使用指南](GUIDE.md) · [Windows 使用与构建](windows/README.md) · [Mac 源码构建](GUIDE.md#从源码构建) · [导出日历与备份](GUIDE.md#隐私与备份)
 
 ## 隐私与许可
 
-会议、投稿记录、订阅和个人提醒均保存在本机，Mac 与 Windows 之间不自动同步。仅在跟踪投稿时需要登录对应平台或在官网查稿。DeadLine 不读取个人用量、聊天记录或支付信息。
+macOS 和 Windows 使用相同的版本号。两端独立存储资料，账号和稿件不会跨设备同步。仅在跟踪投稿时需要登录对应平台或在官网查稿。DeadLine 不读取个人用量、聊天记录或支付信息。
 
 项目采用 [DeadLine License 1.0（No Claude）](LICENSE)。你仍可以记录 Claude 订阅，接收额度重置提醒。
 

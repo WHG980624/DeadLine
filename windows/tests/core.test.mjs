@@ -145,3 +145,15 @@ test('an expired local override does not suppress the next official deadline',()
  const next={label:'修回',due:now+day}
  assert.deepEqual(pending({manual:now-1,tasks:[next]},now),[next])
 })
+
+test('Windows ships the same product version as macOS',t=>{
+ const version=readFileSync(new URL('../DeadLine.csproj',import.meta.url),'utf8').match(/<Version>([^<]+)/)[1]
+ assert.match(version,/^\d+\.\d+\.\d+$/)
+ let plist
+ try{plist=readFileSync(new URL('../../Info.plist',import.meta.url),'utf8')}
+ catch(err){
+   if(err.code!=='ENOENT')throw err
+   return t.skip('Standalone Windows source archive')
+ }
+ assert.equal(version,plist.match(/<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)/)[1])
+})

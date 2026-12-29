@@ -3,6 +3,10 @@ using System.Text.Json;
 
 namespace DeadLine;
 
+internal static class ProductInfo {
+    internal static readonly string Version = typeof(ProductInfo).Assembly.GetName().Version!.ToString(3);
+}
+
 internal static class PanelPlacement {
     internal static Rectangle Bounds(Rectangle area, Point cursor, double scale, bool atIcon) {
         int gap = (int)Math.Round(8 * scale);
@@ -81,7 +85,7 @@ internal static class PublicFeed
         };
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("Accept", "application/json");
-        request.Headers.UserAgent.ParseAdd("DeadLine/0.1 (Windows; public calendars and reset notices)");
+        request.Headers.UserAgent.ParseAdd($"DeadLine/{ProductInfo.Version} (Windows; public calendars and reset notices)");
         using var response = await client.SendAsync(request);
         var retry = response.Headers.RetryAfter;
         if ((int)response.StatusCode is 429 or 503)

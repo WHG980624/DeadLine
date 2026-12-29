@@ -1,6 +1,6 @@
 # DeadLine for Windows
 
-Windows 11 x64 预览版 0.1。面向个人测试，界面为简体中文。请先读同目录的 [使用与测试说明](START-HERE.txt)。
+DeadLine 1.0.0 适用于 Windows 11 x64，界面为简体中文。点击任务栏时钟旁的绿色图标，就能查看下一项截稿时间、稿件状态、订阅续费日和 AI 额度重置公告。详见[快速上手](START-HERE.txt)。
 
 ## 使用
 
@@ -15,7 +15,7 @@ Windows 11 x64 预览版 0.1。面向个人测试，界面为简体中文。请�
 
 ## 投稿与提醒
 
-优先测试 OpenReview 和 IEEE。第三方网页登录可能要求额外验证，网站改版、地区、会话失效或权限差异可能影响读取。请在官网页面上自行登录。看到作者页面后按「同步投稿」。无须向他人提供账号资料。
+在「投稿进度」点击「＋」，选择 OpenReview 或 IEEE。在打开的官网上登录，等作者页面加载完成后点击「同步投稿」。登录过期时请重新验证。切换账号前，请先断开原账号。
 
 - OpenReview 读取当前账号的作者投稿、可见评审事件和可匹配的作者任务。IEEE 读取 My Manuscripts 中的可见卡片。平台只给出日期或时区不明确时，保留原文供核对。
 - CMT、Elsevier、Springer Nature、Taylor & Francis、Wiley 是试用入口。Elsevier 逐篇在官方稿件查询页填写信息，看到结果后保存。后续刷新依赖有效的查询结果链接。CMT 自动遍历每次最多 25 个会议，IEEE 最多读取 50 页。遇到页面不完整时保留已有数据。
@@ -34,7 +34,7 @@ Windows 11 x64 预览版 0.1。面向个人测试，界面为简体中文。请�
 
 ## 构建与检查
 
-源码包使用 .NET 10 / WinForms、Microsoft Edge WebView2 和本地 HTML 模块。测试构建使用 .NET SDK 10.0.405，运行测试包无需单独安装 .NET 或 Node.js。
+源码包使用 .NET 10 / WinForms、Microsoft Edge WebView2 和本地 HTML 模块。使用 .NET SDK 10.0.405 构建。运行应用无需单独安装 .NET 或 Node.js。
 
 ```console
 dotnet restore DeadLine.csproj --locked-mode
@@ -43,11 +43,11 @@ dotnet run --project tests/NativeChecks
 node --test tests/core.test.mjs
 ```
 
-Windows 也可以双击 `build.cmd` 构建。发布时保留整个输出目录，包括 native、readers、web 和 licenses。项目锁定了依赖。测试自检使用单独的临时目录，不加载个人账号。发布目录下的 `Check.cmd` 执行 `DeadLine.exe --smoke-test`，验证本地视图与加密写入。
+Windows 也可以双击 `build.cmd` 构建。发布时保留整个输出目录，包括 native、readers、web 和 licenses。项目锁定了依赖。离线自检使用单独的临时目录，不加载个人账号。发布目录下的 `Check.cmd` 执行 `DeadLine.exe --smoke-test`，验证本地视图与加密写入。
 
 平台无关的 .NET 检查默认离线。追加 `-- --feeds` 可检查六个公开接口。逻辑测试使用 Node.js 22 或更新版本。可选界面测试运行 `node tests/browser.cjs`，需可用的 Playwright 和 Chromium，可设置 PW 和 CHROME 为本地路径。所有作者页面和登录响应均为模拟数据。
 
-本版本在 macOS 上交叉编译。仍需在 Windows 真机验证托盘行为、运行时加载、登录与次日刷新、通知、开机启动和多屏显示。测试包尚未签名。
+Windows 版尚未签名。请从项目的 GitHub 发布页下载并核对 SHA-256。升级前请从托盘菜单退出旧版，完整解压新版后再启动。本机记录和登录资料沿用原来的目录。
 
 ## 许可
 

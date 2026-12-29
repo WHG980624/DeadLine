@@ -16,6 +16,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         bool smoke = args.Contains("--smoke-test");
+        // Retain the original mutex name so an older process cannot write to the same profile.
         using var single = new Mutex(true, @"Local\DeadLine.Windows.Preview" + (smoke ? ".Test" : ""), out bool first);
         if (!first) {
             try { EventWaitHandle.OpenExisting(@"Local\DeadLine.Open").Set(); } catch { }
@@ -256,7 +257,7 @@ internal sealed class Desktop : Form
             if (smoke && op is not ("init" or "ready" or "save" or "fail")) throw new UserIssue("offline");
             switch (op) {
                 case "init":
-                    value = new { state = Vault.Read(root, "state"), startup = !smoke && AutoRun(), smoke };
+                    value = new { version = ProductInfo.Version, state = Vault.Read(root, "state"), startup = !smoke && AutoRun(), smoke };
                     break;
                 case "ready":
                     ready = true;
