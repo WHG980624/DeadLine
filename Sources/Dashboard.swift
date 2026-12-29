@@ -44,6 +44,14 @@ enum Palette {
     RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
   }
 
+  // Shared by the conference, subscription, and quota rows.
+  enum RowFont {
+    static let title = Font.system(size: 13.5, weight: .semibold)
+    static let value = Font.system(size: 13, weight: .semibold, design: .rounded)
+    static let detail = Font.system(size: 11)
+    static let caption = Font.system(size: 10.5)
+  }
+
   enum Spacing {
     static let xs: CGFloat = 4
     static let s: CGFloat = 6
@@ -280,6 +288,17 @@ struct RootView: View {
     store.section == 0 || store.section == 1 || store.section == QuotaTracking.section
   }
 
+  private var quotaAlertsOff: Bool {
+    store.section == QuotaTracking.section && store.data.quotaNotificationsEnabled == false
+  }
+
+  private var reminderStatus: String {
+    if quotaAlertsOff { return L10n.text("重置提醒已关闭", "Reset alerts off", lang: store.lang) }
+    return store.notificationAllowed
+      ? L10n.text("提醒已开启", "Reminders On", lang: store.lang)
+      : L10n.text("检查通知权限", "Check Notifications", lang: store.lang)
+  }
+
   private var upcomingConferenceCount: Int {
     Shixu.conferenceTimeline(store.data.catalog, now: store.now).filter { $0.group == .upcoming }.count
   }
@@ -375,24 +394,21 @@ struct RootView: View {
             }
             HStack(spacing: 5) {
               Circle()
-                .fill(store.notificationAllowed ? Palette.accent : Palette.warning)
+                .fill(quotaAlertsOff ? Color.secondary : (store.notificationAllowed ? Palette.accent : Palette.warning))
                 .frame(width: 5.5, height: 5.5)
-              Text(
-                (store.notificationAllowed
-                  ? L10n.text("提醒已开启", "Reminders On", lang: store.lang)
-                  : L10n.text("检查通知权限", "Check Notifications", lang: store.lang))
-                  + " · "
-                  + store.tzPref.footerLabel(in: store.lang)
-              )
-              .font(.system(size: 10))
-              .foregroundStyle(.secondary)
-              .help(store.notificationText)
+              Text(reminderStatus + " · " + store.tzPref.footerLabel(in: store.lang))
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .help(quotaAlertsOff ? reminderStatus : store.notificationText)
             }
           }
 
           Spacer()
 
           HStack(spacing: 6) {
+            if store.section == QuotaTracking.section {
+              QuotaRefreshControl(store: store)
+            }
             if store.section == 0 {
               CircleIconButton(
                 symbol: "magnifyingglass",
@@ -672,6 +688,59 @@ struct RootView: View {
 
   // MARK: - Settings Screen (macOS Grouped Settings Style)
 
+  var quotaSettings: some View {
+    let enabled = store.data.quotaNotificationsEnabled != false
+    let title = L10n.text("重置通知", "Reset notifications", lang: store.lang)
+    let timing = L10n.text(
+      "额外重置公布时及确定时间前 30 分钟提醒",
+      "On extra reset announcements and 30 minutes before a confirmed time.",
+      lang: store.lang
+    )
+    return VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
+      Text(L10n.text("额度重置提醒", "Quota Reset Reminders", lang: store.lang))
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Palette.Spacing.xl)
+
+      HStack(spacing: Palette.Spacing.s) {
+        Label {
+          VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+            Text(timing)
+              .font(.system(size: 11))
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        } icon: {
+          Image(systemName: enabled ? "bell.badge" : "bell.slash")
+        }
+        .font(.system(size: 12.5))
+        .accessibilityHidden(true)
+        Spacer(minLength: 0)
+        Toggle(title, isOn: Binding(
+          get: { store.data.quotaNotificationsEnabled != false },
+          set: { value in store.update { $0.quotaNotificationsEnabled = value } }
+        ))
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .accessibilityHint(timing)
+      }
+      .padding(.horizontal, Palette.Spacing.xl)
+      .padding(.vertical, 9)
+      .cardSurface()
+
+      Text(L10n.text("仅追踪公开公告。预测和重置券只展示，不推送。", "Public announcements only. Forecasts and credits don’t trigger alerts.", lang: store.lang))
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, Palette.Spacing.xl)
+
+      NaturalResetSettings(store: store)
+        .padding(.top, Palette.Spacing.xs)
+    }
+  }
+
   var settings: some View {
     VStack(alignment: .leading, spacing: Palette.Spacing.xxl) {
       // Section 0: General Preferences
@@ -930,48 +999,7 @@ struct RootView: View {
         .padding(.horizontal, Palette.Spacing.xl)
       }
 
-      // Section 2.5: Quota Reset Reminders
-      VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
-        Text(L10n.text("额度重置提醒", "Quota Reset Reminders", lang: store.lang))
-          .font(.system(size: 12, weight: .semibold))
-          .foregroundStyle(.secondary)
-          .padding(.horizontal, Palette.Spacing.xl)
-
-        VStack(spacing: 0) {
-          HStack {
-            Label(
-              L10n.text("提醒已公布的自动重置", "Announced Automatic Resets", lang: store.lang),
-              systemImage: "bolt.circle"
-            )
-            .font(.system(size: 12.5))
-            Spacer()
-            Toggle(
-              L10n.text("提醒已公布的自动重置", "Notify for announced automatic resets", lang: store.lang),
-              isOn: Binding(
-                get: { store.data.quotaNotificationsEnabled != false },
-                set: { enabled in store.update { $0.quotaNotificationsEnabled = enabled } }
-              )
-            )
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.small)
-          }
-          .padding(.horizontal, Palette.Spacing.xl)
-          .padding(.vertical, 9)
-        }
-        .cardSurface()
-
-        Text(
-          L10n.text(
-            "有重置预告时推送通知；公布确切时刻时，会在重置前 30 分钟再次提醒。预测和重置券仅展示。",
-            "Notifies when a reset is announced, and again 30 minutes before a confirmed time. Estimates and credits are display-only.",
-            lang: store.lang
-          )
-        )
-        .font(.system(size: 10.5))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, Palette.Spacing.xl)
-      }
+      quotaSettings
 
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         Text(L10n.text("会议数据", "Conference Data", lang: store.lang))
@@ -1321,7 +1349,7 @@ struct ConferenceRow: View {
           // Row 1: Conference name + year + stage/track badge + countdown
           HStack(alignment: .center, spacing: 6) {
             Text(item.conference.name)
-              .font(.system(size: 13.5, weight: .semibold))
+              .font(Palette.RowFont.title)
               .foregroundStyle(item.group == .past ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
               .lineLimit(1)
               .layoutPriority(2)
@@ -1386,7 +1414,7 @@ struct ConferenceRow: View {
                   .foregroundStyle(.tertiary)
               } else {
                 Text(item.conference.meeting.isEmpty ? L10n.text("投稿日期待公布", "Dates TBA", lang: store.lang) : item.conference.meeting)
-                  .font(.system(size: 11))
+                  .font(Palette.RowFont.detail)
                   .foregroundStyle(.secondary)
                   .lineLimit(1)
               }
@@ -1715,7 +1743,7 @@ struct SubscriptionRow: View {
         VStack(alignment: .leading, spacing: 6) {
           HStack(alignment: .center, spacing: 6) {
             Text(item.name)
-              .font(.system(size: 13.5, weight: .semibold))
+              .font(Palette.RowFont.title)
               .foregroundStyle(item.status == "active" ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
               .lineLimit(1)
 
@@ -1729,10 +1757,10 @@ struct SubscriptionRow: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 3) {
               Text(Palette.formatAmount(item.amount))
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(Palette.RowFont.value)
                 .monospacedDigit()
               Text(item.currency)
-                .font(.system(size: 10.5))
+                .font(Palette.RowFont.caption)
                 .foregroundStyle(.secondary)
             }
 

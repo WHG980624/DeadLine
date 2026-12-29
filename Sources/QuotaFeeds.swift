@@ -1,12 +1,13 @@
 import Foundation
 
-/// Wire formats of the two *public* trackers (codex-resets.com & agyreset.com). No network, account state or wall clock here.
+/// Public tracker formats only. No network, account state or wall clock here.
 enum QuotaFeeds {
   static func decode(_ raw: Data, for feed: QuotaFeed, now: Date) throws -> QuotaSnapshot {
     let decoder = JSONDecoder()
     switch feed {
     case .codex: return try decoder.decode(Codex.self, from: raw).snapshot(now)
     case .agyStatus: return try decoder.decode(AGY.self, from: raw).snapshot(now)
+    case .claude: return try decoder.decode(ClaudeCatalog.self, from: raw).snapshot(now)
     }
   }
 
@@ -15,11 +16,15 @@ enum QuotaFeeds {
     switch feed {
     case .codex: return try decoder.decode(CodexHistory.self, from: raw).signals(now)
     case .agyStatus: return try decoder.decode(AGYHistory.self, from: raw).signals(now)
+    case .claude: return try decode(raw, for: feed, now: now).signals
     }
   }
 
   static func mergeHistory(_ history: [QuotaSignal], into snapshot: QuotaSnapshot) -> QuotaSnapshot {
     var merged = snapshot
+    // The history query can see a completion before the status cache does.
+    let finished = Set(history.filter { $0.kind == .completed }.map(\.id))
+    merged.signals.removeAll { $0.kind != .completed && finished.contains($0.id) }
     var seen = Set(merged.signals.map(\.id))
     for signal in history where signal.kind == .completed {
       if seen.insert(signal.id).inserted {
@@ -391,6 +396,47 @@ enum QuotaFeeds {
          let s = try r.pending(now: now, timeZone: data.timeZone) { signals.append(s) }
       let fresh = (-120...3600).contains(now.timeIntervalSince(data.currentTime.date))
       return QuotaSnapshot(checkedAt: now, signals: signals, isCurrent: fresh)
+    }
+  }
+
+  // https://claude-resets.com/llms.txt — dates belong to public posts.
+  // Neither post dates nor credit expirations are upcoming reset schedules.
+  private struct ClaudeCatalog: Decodable {
+    struct Event: Decodable {
+      let id, kind, verification: String
+      let date: Stamp
+      let resetType, scope, url: String?
+      let usableUntil: Stamp?
+    }
+    struct Claude: Decodable { let events: [Event] }
+    struct Providers: Decodable { let claude: Claude }
+    struct Detector: Decodable { let status: String }
+    struct Meta: Decodable { let detector: Detector }
+    let providers: Providers
+    let meta: Meta
+
+    func snapshot(_ now: Date) throws -> QuotaSnapshot {
+      var records: [QuotaSignal] = []
+      var seen = Set<String>()
+      for event in providers.claude.events where event.kind == "reset" && event.verification == "curated" {
+        let id = try identifier(event.id)
+        guard event.date.date <= now, seen.insert(id).inserted else { continue }
+        let scope: QuotaScope
+        switch event.resetType {
+        case nil: scope = .automatic
+        case "banked": scope = .credit
+        default: throw Invalid("Claude resetType")
+        }
+        let audience = event.scope?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let audience, audience.count > 120 || audience.contains(where: \.isNewline) {
+          throw Invalid("Claude scope")
+        }
+        records.append(QuotaSignal(id: id, kind: .completed, scope: scope, publishedAt: event.date.date,
+          sourceURL: link(event.url, hosts: postHosts), audience: audience,
+          creditExpiresAt: scope == .credit ? event.usableUntil?.date : nil))
+      }
+      guard !records.isEmpty else { throw Invalid("Claude reset history") }
+      return QuotaSnapshot(checkedAt: now, signals: records, isCurrent: meta.detector.status == "fresh")
     }
   }
 

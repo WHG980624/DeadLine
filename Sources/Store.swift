@@ -19,6 +19,7 @@ struct ReminderData: Codable {
   var reminderDays = ReminderPlanner.paperDays
   var subscriptionLeadMinutes: [Int]?
   var quotaNotificationsEnabled: Bool?
+  var naturalResetDates: [String: Date]?
   var muted: Set<String> = []
   var migratedAt: Date?
   var ccfddlLastSync: Date?
@@ -30,6 +31,11 @@ struct ReminderData: Codable {
   var effectiveTimeZonePreference: TimeZonePreference { timeZonePreference ?? .system }
   var effectiveSubscriptionLeadMinutes: [Int] {
     subscriptionLeadMinutes ?? ReminderPlanner.defaultSubscriptionLeadMinutes
+  }
+  mutating func setNaturalReset(_ date: Date?, for feed: QuotaFeed, now: Date) {
+    var dates = (naturalResetDates ?? [:]).filter { $0.value > now }
+    dates[feed.rawValue] = date.flatMap { $0 > now ? $0 : nil }
+    naturalResetDates = dates.isEmpty ? nil : dates
   }
   func timeZone(for subscription: Subscription) -> TimeZone {
     timeZonePreference != nil
@@ -375,7 +381,10 @@ struct ReminderData: Codable {
         for await (feed, result) in group where epoch == quotaEpoch {
           let key = feed.rawValue
           switch result {
-          case .success(let snapshot):
+          case .success(var snapshot):
+            if data.quotaNotificationsEnabled != false {
+              snapshot.trackNewReset(after: quotaCache[key], zone: displayTimeZone)
+            }
             quotaCache[key] = snapshot
             quotaIssues[key] = nil; setQuotaRetry(nil, for: key)
             if snapshot.isCurrent { quotaFresh.insert(feed) }
@@ -398,7 +407,8 @@ struct ReminderData: Codable {
   func quotaReminders(at date: Date) -> [ReminderEvent] {
     guard data.quotaNotificationsEnabled != false else { return [] }
     return QuotaTracking.reminders(cache: quotaCache, fresh: quotaFresh, ledger: data.reminderLedger,
-                                   now: date, lang: lang, zone: displayTimeZone, awake: canDeliverReminders())
+                                   now: date, lang: lang, zone: displayTimeZone, awake: canDeliverReminders(),
+                                   naturalResets: data.naturalResetDates ?? [:])
   }
 
   func save(_ subscription: Subscription) {

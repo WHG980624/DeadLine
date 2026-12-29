@@ -12,7 +12,8 @@ enum QuotaFeedTests {
   private static let codexPost = "https://x.com/thsottiaux/status/2128395632465576043"
 
   static func run(_ check: (Bool, String) throws -> Void) throws {
-    try envelopes(check); try codexCases(check); try statusCases(check); try historyCases(check); try displayCases(check)
+    try envelopes(check); try codexCases(check); try statusCases(check); try claudeCases(check); try historyCases(check); try displayCases(check)
+    try rolloverCases(check)
   }
   private static func decode(_ feed: QuotaFeed, _ row: Row) throws -> QuotaSnapshot {
     try QuotaFeeds.decode(JSONSerialization.data(withJSONObject: row), for: feed, now: now)
@@ -193,6 +194,38 @@ enum QuotaFeedTests {
                           "announcedAt": posted, "effectiveAt": null, "source": ["origin": "x", "url": post], "scope": ["modelScope": "gemini", "modelIds": []]]
     let agyMerged = QuotaFeeds.mergeHistory(agyHist, into: try decode(.agyStatus, status(agyLatest)))
     try check(agyHist.count == 2 && agyMerged.signals.count == 2 && agyMerged.signals.allSatisfy { $0.exactAt != nil }, "Antigravity 历史记录解析（含手动记录）并与最新状态去重合并")
+    let stalePlan = QuotaSignal(id: "sig-latest", kind: .scheduled, scope: .automatic, exactAt: now.addingTimeInterval(600))
+    let resolved = QuotaFeeds.mergeHistory(agyHist, into: QuotaSnapshot(checkedAt: now, signals: [stalePlan]))
+    try check(resolved.signals == agyHist, "确认完成的额外重置优先于同一事件的旧预告")
+  }
+
+  private static func claudeCases(_ check: Check) throws {
+    func catalog(_ events: [Row], status: String = "fresh") -> Row {
+      ["providers": ["claude": ["events": events], "codex": ["events": [["kind": "ignored"]]]],
+       "meta": ["detector": ["status": status]]]
+    }
+    let reset: Row = ["id": "a", "kind": "reset", "verification": "curated", "date": posted,
+                      "scope": "all", "url": "https://x.com/ClaudeDevs/status/1"]
+    let banked: Row = ["id": "b", "kind": "reset", "verification": "curated", "resetType": "banked",
+                       "date": start, "scope": "Pro + Max", "usableUntil": end]
+    let policy: Row = ["id": "c", "kind": "policy", "verification": "curated", "date": query]
+    let provisional: Row = ["id": "d", "kind": "reset", "verification": "provisional", "date": query]
+    let future: Row = ["id": "e", "kind": "reset", "verification": "curated", "date": point]
+    let snapshot = try decode(.claude, catalog([banked, reset, policy, provisional, reset, future]))
+    try check(snapshot.isCurrent && snapshot.signals.map(\.id) == ["b", "a"] && snapshot.signals.allSatisfy {
+      $0.kind == .completed && $0.publishedAt != nil && $0.exactAt == nil
+    }, "Claude 只读取已核实的公开重置公告，去重并排除政策、未核实和未来记录")
+    let latest = snapshot.signals.first
+    try check(latest?.scope == .credit && latest?.creditExpiresAt == Shixu.parseDate("2026-12-07T08:00:00Z")
+      && latest?.audienceLabel(.en) == "Pro + Max", "Claude 重置券保留适用范围和到期时间，绝不生成自动排期")
+    try check(snapshot.signals.last?.scope == .automatic && snapshot.signals.last?.audienceLabel(.zhHans) == "所有用户"
+      && snapshot.signals.last?.sourceURL?.host == "x.com", "Claude 普通公告的适用范围和原始链接")
+    var unknown = reset; unknown["resetType"] = "unknown"
+    try check(rejects(.claude, catalog([unknown])) && rejects(.claude, catalog([])) && rejects(.claude, ["providers": [:]]),
+              "Claude 来源缺失或返回异常时不以空记录覆盖上次缓存")
+    try check(try !decode(.claude, catalog([reset], status: "stale")).isCurrent, "Claude 监测延迟时不推送")
+    try check(QuotaFeed.claude.endpoint.query == "provider=claude" && QuotaFeed.claude.historyEndpoint == nil,
+              "Claude 一次只读取此平台的公告和历史")
   }
 
   private static func displayCases(_ check: Check) throws {
@@ -202,7 +235,7 @@ enum QuotaFeedTests {
     let target = ISO8601DateFormatter().date(from: "2026-12-08T07:48:00Z")!
     let noneZH = QuotaDisplay.upcomingText(nil, loading: false, hasSnapshot: true, now: now, lang: zh, zone: bj, locale: zhLocale)
     let noneEN = QuotaDisplay.upcomingText(nil, loading: false, hasSnapshot: true, now: now, lang: en, zone: bj, locale: enLocale)
-    try check(noneZH == "未发布" && noneEN == "Not announced", "未公布下次重置时在「下次重置」下方显示「未发布」")
+    try check(noneZH == "未发布" && noneEN == "Not announced", "尚未公布下次额外重置时显示「未发布」")
 
     let exactSignal = QuotaSignal(id: "e", kind: .scheduled, scope: .automatic, exactAt: target)
     let exactZH = QuotaDisplay.upcomingText(exactSignal, loading: false, hasSnapshot: true, now: now, lang: zh, zone: bj, locale: zhLocale)
@@ -216,9 +249,52 @@ enum QuotaFeedTests {
     let approxDateZH = QuotaDisplay.upcomingText(approxDateSignal, loading: false, hasSnapshot: true, now: now, lang: zh, zone: bj, locale: zhLocale)
     try check(approxDateZH == "大概是 12月8日", "大概日期展示「大概是 M月d日」")
 
+    func timing(_ signal: QuotaSignal?) -> QuotaDisplay.Timing {
+      QuotaDisplay.timing(signal, loading: false, hasSnapshot: true, now: now, lang: zh, zone: bj, locale: zhLocale)
+    }
+    try check(timing(exactSignal).precision == .exact && timing(approxDateSignal).precision == .estimate
+      && timing(approxDateSignal).value == "12月8日" && timing(nil).precision == .unknown,
+      "卡片区分已确认时刻、预计日期和未公布状态")
+    var window = QuotaSignal(id: "w", kind: .forecast, scope: .unspecified,
+                             startsAt: target, endsAt: target.addingTimeInterval(3600))
+    try check(timing(window).clockRange == "15:48–16:48" && timing(window).day == target, "同日时间段的日期和起止时刻分别显示")
+    window.endsAt = Shixu.parseDate("2027-01-01T00:00:00Z")
+    try check(timing(window).clockRange == nil && timing(window).value == "12月8日 15:48 至 2027年1月1日 08:00",
+              "跨年时间段保留完整日期与年份")
+
     let codexLast = QuotaSignal(id: "c", kind: .completed, scope: .automatic, exactAt: ISO8601DateFormatter().date(from: "2026-12-03T07:47:17Z")!)
     let agyLast = QuotaSignal(id: "a", kind: .completed, scope: .automatic, exactAt: ISO8601DateFormatter().date(from: "2026-12-05T22:05:13Z")!)
     try check(QuotaDisplay.completedText(codexLast, now: now, lang: zh, zone: bj, locale: zhLocale) == "12月3日 15:47", "Codex 上次重置时间与 codex-resets.com 一致")
     try check(QuotaDisplay.completedText(agyLast, now: now, lang: zh, zone: bj, locale: zhLocale) == "12月6日 06:05", "Antigravity 上次重置时间与 agyreset.com 一致")
+  }
+
+  private static func rolloverCases(_ check: Check) throws {
+    let midnight = Shixu.parseDate("2026-12-29T16:00:00Z")! // Midnight in Beijing
+    let morning = Shixu.parseDate("2026-12-28T21:11:06Z")!
+    let prior = QuotaSignal(id: "prior", kind: .completed, scope: .automatic, exactAt: morning.addingTimeInterval(-86400))
+    let reset = QuotaSignal(id: "reset", kind: .completed, scope: .automatic, exactAt: morning)
+    let post = QuotaSignal(id: "post", kind: .completed, scope: .automatic, publishedAt: midnight.addingTimeInterval(-60))
+    let coupon = QuotaSignal(id: "coupon", kind: .completed, scope: .credit, publishedAt: morning.addingTimeInterval(90))
+    let overdue = QuotaSignal(id: "elapsed", kind: .scheduled, scope: .automatic, exactAt: morning)
+    let forecast = QuotaSignal(id: "watch", kind: .forecast, scope: .automatic, estimatedAt: morning)
+    let next = QuotaSignal(id: "next", kind: .scheduled, scope: .automatic, exactAt: midnight.addingTimeInterval(60))
+    let fixture = [reset, next, prior, coupon, overdue, forecast, post]
+    func records(_ at: Date, _ zone: TimeZone = Shixu.beijing) -> QuotaDisplay.Records {
+      QuotaDisplay.records(fixture, now: at, zone: zone)
+    }
+    try check(records(morning).today == [reset] && records(morning).history == [prior], "已确认的额外重置当日置顶，未来公告不抢占")
+    let lastSecond = records(midnight.addingTimeInterval(-1))
+    try check(lastSecond.today == [post, reset] && lastSecond.history == [prior] && lastSecond.issuedToday == [coupon],
+              "同日多次重置按时间置顶至 23:59:59，含 Claude 公告，重置券单列")
+    let after = records(midnight)
+    try check(after.today.isEmpty && after.issuedToday.isEmpty && after.history == [post, coupon, reset, prior],
+              "本地午夜直接归入历史，不等下一次网络请求，不重复计数")
+    try check(records(midnight, TimeZone(secondsFromGMT: 0)!).today == [post], "切换时区按当地自然日重新分组")
+    let other = QuotaDisplay.records([overdue, next, forecast, coupon], now: midnight.addingTimeInterval(-5), zone: Shixu.beijing)
+    try check(other.today.isEmpty && other.history.isEmpty && other.issuedToday == [coupon], "重置券、预测和到点的预告均不能单独触发「已重置」")
+    let dst = TimeZone(identifier: "America/Los_Angeles")!
+    let short = QuotaTracking.day(containing: Shixu.parseDate("2026-03-08T12:00:00Z")!, zone: dst)
+    let long = QuotaTracking.day(containing: Shixu.parseDate("2026-11-01T12:00:00Z")!, zone: dst)
+    try check(short?.duration == 23 * 3600 && long?.duration == 25 * 3600, "夏令时切换日也在当地午夜归档")
   }
 }

@@ -4,7 +4,7 @@ import Darwin
 // Standalone entry point. Link the model, store and planner sources, not App.swift.
 private typealias Batch = [QuotaFeed: QuotaSnapshot]
 private typealias Counts = [QuotaFeed: Int]
-private let once: Counts = [.codex: 1, .agyStatus: 1]
+private let once: Counts = [.codex: 1, .agyStatus: 1, .claude: 1]
 private let t = Date(timeIntervalSince1970: 1_800_000_000) // Planner clock; Retry-After uses the store's wall clock.
 
 private struct Failure: Error, CustomStringConvertible { let description: String }
@@ -15,8 +15,9 @@ private func plan(_ id: String, due: Int) -> QuotaSignal {
   .init(id: id, kind: .scheduled, scope: .automatic, publishedAt: t, exactAt: t.addingTimeInterval(Double(due)))
 }
 private func done(_ id: String) -> QuotaSignal { .init(id: id, kind: .completed, scope: .automatic, publishedAt: t, exactAt: t) }
-private func batch(_ at: Date, codex: [QuotaSignal] = [], status: [QuotaSignal] = []) -> Batch {
-  [.codex: .init(checkedAt: at, signals: codex), .agyStatus: .init(checkedAt: at, signals: status)]
+private func batch(_ at: Date, codex: [QuotaSignal] = [], status: [QuotaSignal] = [], claude: [QuotaSignal] = []) -> Batch {
+  [.codex: .init(checkedAt: at, signals: codex), .agyStatus: .init(checkedAt: at, signals: status),
+   .claude: .init(checkedAt: at, signals: claude)]
 }
 private func keyed(_ batch: Batch) -> [String: QuotaSnapshot] {
   Dictionary(uniqueKeysWithValues: batch.map { ($0.key.rawValue, $0.value) })
@@ -71,7 +72,7 @@ private actor Requests {
 @MainActor private func partialFailure(_ root: URL) async throws {
   let s = try openStore(root)
   let initial = batch(t, codex: [plan("c0", due: 3600)], status: [plan("a0", due: 4200)])
-  try equal(await fetch(s, initial), once, "prime both sources")
+  try equal(await fetch(s, initial), once, "prime all sources")
   s.invalidateQuotaSession()
   let next = t.addingTimeInterval(60)
   let new = batch(next, codex: [plan("c1", due: 5400)], status: [plan("a1", due: 4800)])
@@ -97,13 +98,13 @@ private actor Requests {
   if reopen {
     let restarted = try openStore(root)
     try equal(restarted.quotaCache["agyStatus"]?.signals, [done("control")], "same root reloaded")
-    try equal(await fetch(restarted, replies), [.agyStatus: 1], "cold-start calls before Retry-After")
+    try equal(await fetch(restarted, replies), [.agyStatus: 1, .claude: 1], "cold-start calls before Retry-After")
   } else {
     let forced = await fetch(s, replies, force: true)
-    try equal(forced.filter { $0.key != .agyStatus }, [:], "immediate force does not retry limited source")
+    try equal(forced.filter { $0.key == .codex }, [:], "immediate force does not retry limited source")
     for force in [false, true] {
       s.invalidateQuotaSession() // Opens the batch throttle, NOT the upstream Retry-After window.
-      try equal(await fetch(s, replies, force: force), [.agyStatus: 1], "limited source skipped; healthy control called (force=\(force))")
+      try equal(await fetch(s, replies, force: force), [.agyStatus: 1, .claude: 1], "limited source skipped; healthy control called (force=\(force))")
     }
   }
 }
@@ -115,7 +116,7 @@ private actor Requests {
                                              .agyStatus: .init(message: "HTTP 503", retryAt: now.addingTimeInterval(3600))]
   try equal(await fetch(store, replies, errors: errors), once, "seed different retry deadlines")
   let restarted = try openStore(root)
-  try equal(await fetch(restarted, replies), [.codex: 1], "expired source resumes; pending deadline still respected")
+  try equal(await fetch(restarted, replies), [.codex: 1, .claude: 1], "expired source resumes; pending deadline still respected")
 }
 
 @MainActor private func expiryAndWake(_ root: URL) async throws {
@@ -193,9 +194,108 @@ private actor Latch {
   try equal(s.data.reminderLedger?.sent.isEmpty, true, "suppression was not caused by a pre-filled delivery ledger")
 }
 
+@MainActor private func claudeAnnouncements(_ root: URL) async throws {
+  let s = try openStore(root)
+  let first = batch(t, claude: [done("baseline")])
+  try equal(await fetch(s, first), once, "load old catalog")
+  try equal(candidates(s, t).isEmpty, true, "no alerts when first adding Claude")
+
+  let next = t.addingTimeInterval(900)
+  let event = QuotaSignal(id: "confirmed", kind: .completed, scope: .automatic, publishedAt: next, audience: "Max")
+  let credit = QuotaSignal(id: "banked", kind: .completed, scope: .credit, publishedAt: next.addingTimeInterval(5))
+  let live = batch(next.addingTimeInterval(5), claude: [done("baseline"), credit, event])
+  s.invalidateQuotaSession()
+  try equal(await fetch(s, live), once, "Claude reset and credit")
+  let at = next.addingTimeInterval(10)
+  let notices = candidates(s, at)
+  try equal(notices.count, 1, "one new automatic announcement, no banked notification")
+  guard let notice = notices.first else { throw Failure(description: "missing notice") }
+  try equal(notice.section, QuotaTracking.section, "opens quota tab")
+  try equal(notice.body.contains("Max") && notice.title.contains("Claude"), true, "notification identifies plan and platform")
+  try equal(s.quotaReminders(at: at), [], "no Claude alert when asleep")
+  s.data.quotaNotificationsEnabled = false
+  try equal(candidates(s, at), [], "master switch covers Claude")
+  s.data.quotaNotificationsEnabled = true
+
+  let restarted = try openStore(root)
+  try equal(candidates(restarted, at), [], "disk cache never triggers a notification")
+  let outage = QuotaFetchError(message: "test offline")
+  try equal(await fetch(restarted, live, errors: [.claude: outage]), once, "isolated Claude outage")
+  try equal(candidates(restarted, at), [], "no notifications on failed revalidation")
+  try equal(restarted.quotaCache["claude"]?.signals, live[.claude]?.signals, "failed refresh keeps Claude records")
+  restarted.invalidateQuotaSession()
+  try equal(await fetch(restarted, live), once, "revalidate the same announcement")
+  try equal(candidates(restarted, at).map(\.id), [notice.id], "undelivered notice survives restart and recovery")
+  restarted.data.reminderLedger?.record(notice, now: at)
+  try equal(candidates(restarted, at), [], "same notice is never sent twice")
+  restarted.invalidateQuotaSession()
+  let more = QuotaSignal(id: "another-credit", kind: .completed, scope: .credit, publishedAt: at)
+  try equal(await fetch(restarted, batch(at, claude: [event, more])), once, "added a banked reset")
+  try equal(candidates(restarted, at), [], "banked resets never alert")
+
+  let later = at.addingTimeInterval(2 * 86400)
+  restarted.invalidateQuotaSession()
+  let historical = QuotaSignal(id: "old", kind: .completed, scope: .automatic, publishedAt: at.addingTimeInterval(10))
+  try equal(await fetch(restarted, batch(later, claude: [historical])), once, "backfill historical data")
+  try equal(candidates(restarted, later), [], "no stale notice on backfill")
+}
+
+@MainActor private func personalReminders(_ root: URL) async throws {
+  let s = try openStore(root), due = t.addingTimeInterval(1800)
+  try equal(s.data.naturalResetDates, nil, "existing files have no implicit personal schedule")
+  s.data.setNaturalReset(due, for: .agyStatus, now: t)
+  s.data.setNaturalReset(t.addingTimeInterval(3600), for: .claude, now: t)
+  try JSONCodec.encoder.encode(s.data).write(to: s.file, options: .atomic)
+  let reopened = try openStore(root)
+  try equal(candidates(reopened, t.addingTimeInterval(-1)), [], "nothing before the 30 minute window")
+  try equal(reopened.quotaReminders(at: t), [], "no reminder while asleep")
+  let events = candidates(reopened, t)
+  try equal(events.count, 1, "one local reminder even when public trackers are offline")
+  guard let event = events.first else { throw Failure(description: "missing personal reminder") }
+  try equal(event.title.contains("Antigravity") && event.title.contains("routine"), true, "distinct routine label")
+  try equal(event.deadline, due, "saved deadline survives restart")
+  try equal(reopened.quotaCache.isEmpty, true, "personal refresh is never a public record")
+  reopened.data.quotaNotificationsEnabled = false
+  try equal(candidates(reopened, t), [], "master switch applies to personal reminders")
+  reopened.data.quotaNotificationsEnabled = true
+  reopened.data.reminderLedger?.record(event, now: t)
+  try equal(candidates(reopened, t.addingTimeInterval(60)), [], "no duplicate reminder")
+  reopened.data.setNaturalReset(nil, for: .claude, now: t)
+  reopened.data.reminderLedger = ReminderLedger()
+  try equal(candidates(reopened, due), [], "never replay expired or removed reminders")
+  reopened.data.setNaturalReset(t, for: .codex, now: due)
+  try equal(reopened.data.naturalResetDates, nil, "expired times are not rescheduled")
+}
+
+@MainActor private func unscheduledReset(_ root: URL) async throws {
+  let s = try openStore(root), midnight = Shixu.parseDate("2026-12-29T16:00:00Z")!
+  let at = midnight.addingTimeInterval(-100)
+  _ = await fetch(s, batch(at.addingTimeInterval(-900)))
+  let extra = QuotaSignal(id: "extra", kind: .completed, scope: .automatic, publishedAt: at, models: ["Gemini"])
+  let credit = QuotaSignal(id: "ticket", kind: .completed, scope: .credit, publishedAt: at)
+  s.invalidateQuotaSession()
+  let live = batch(at, codex: [credit], status: [extra])
+  _ = await fetch(s, live)
+  let events = candidates(s, at)
+  try equal(events.count, 1, "new extra reset without advance notice, no credit alerts")
+  try equal(events.first?.body.contains("Gemini"), true, "identifies model scope")
+  try equal(events.first?.deadline, midnight, "extra reset alert stops at local midnight")
+  try equal(candidates(s, midnight), [], "no reset alerts for historical records")
+  s.data.setNaturalReset(at.addingTimeInterval(900), for: .agyStatus, now: at)
+  try equal(candidates(s, at).count, 2, "a public reset never cancels the user's own timer")
+  try equal(s.quotaCache["agyStatus"]?.signals, [extra], "a timer never enters the public feed")
+  if let event = events.first { s.data.reminderLedger?.record(event, now: at) }
+  s.invalidateQuotaSession()
+  _ = await fetch(s, live)
+  try equal(candidates(s, at).map(\.deadline), [at.addingTimeInterval(900)], "repeat fetch retains only personal reminder")
+}
+
 @main private enum QuotaFlowIntegration {
   @MainActor static func main() async {
     let cases: [(String, @MainActor (URL) async throws -> Void)] = [
+      ("personal reminders, offline delivery and expiry", personalReminders),
+      ("unscheduled extra resets and local midnight", unscheduledReset),
+      ("Claude history, revalidation, and one-time notification", claudeAnnouncements),
       ("partial failure, persistence and recovery", partialFailure),
       ("per-feed Retry-After on force and wake", { try await backoff($0, reopen: false) }),
       ("cold cache, wake and expiry", expiryAndWake),
