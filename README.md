@@ -10,17 +10,19 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>&nbsp;
-  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>
+  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>&nbsp;
+  <a href="windows/README.md"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-windows.svg"><img src="assets/readme/windows.svg" alt="Windows 11 x64 · v0.1.0-preview.1"></picture></a>&nbsp;
+  <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>
 </p>
 
 <p align="center">
-  <strong>给科研人的 Mac 菜单栏提醒工具</strong><br>
+  <strong>给科研人的提醒工具，常驻 Mac 菜单栏或 Windows 系统托盘</strong><br>
   会议截稿 &nbsp;·&nbsp; 投稿进度 &nbsp;·&nbsp; 订阅到期 &nbsp;·&nbsp; AI 额度重置
 </p>
 
 <p align="center">
-  <sub>1.0.0 维护中，暂不提供安装包。</sub><br>
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-zh.svg" alt="下载 DeadLine macOS 通用版"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-zh.svg" alt="下载 DeadLine Windows 11 x64 预览版"></picture></a>&nbsp;
   <a href="GUIDE.md"><img src="assets/readme/guide-zh.svg" width="114" alt="阅读 DeadLine 使用指南"></a>
 </p>
 
@@ -55,7 +57,7 @@
   </picture>
 </p>
 
-各类订阅都可以设置到期提醒。面板列出即将到期的订阅，并按币种汇总月均支出。
+面板按到期时间列出订阅。Mac 版还可按币种汇总月均支出。
 
 <p align="center">
   <picture>
@@ -75,7 +77,7 @@
   </picture>
 </p>
 
-在「额度重置」点「＋」选择平台。DeadLine 只检查已选平台的公开重置公告，使用 Mac 期间约每 15 分钟更新一次。
+在「额度重置」点「＋」选择平台。DeadLine 只检查已选平台的公开重置公告，使用电脑期间约每 15 分钟更新一次。
 
 <table width="100%">
   <tr>
@@ -100,7 +102,7 @@
 
 ## 提醒时间
 
-Mac 锁屏或休眠时暂停通知。解锁后，同一事项只补发最近一条仍然有效的提醒。
+电脑锁屏或休眠时暂停通知。解锁后，同一事项只补发最近一条仍然有效的提醒。
 
 | 事项 | 提醒时间 |
 | :--- | :--- |
@@ -116,15 +118,18 @@ Mac 锁屏或休眠时暂停通知。解锁后，同一事项只补发最近一�
 
 ## 开始使用
 
-[从源码构建](GUIDE.md#从源码构建) · macOS 15 或更高版本 · 支持 Apple 芯片和 Intel 芯片
+| 版本 | 安装与打开 |
+| :--- | :--- |
+| [macOS 15+ · DMG](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg) | 支持 Apple 芯片和 Intel 芯片。打开 DMG，将 DeadLine 拖入「应用程序」，启动后点击菜单栏的沙漏。 |
+| [Windows 11 x64 · ZIP](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip) | 完整解压后打开 `DeadLine.exe`，点击时钟旁的绿色图标。如未显示，请展开隐藏图标。当前为未签名预览版，需安装 WebView2 运行时。 |
 
-首次使用时，四个页面都没有预设内容。点击菜单栏的沙漏，在「会议」「订阅」或「额度重置」里点「＋」添加。打开「投稿进度」可直接选择平台。图中内容仅作演示。
+首次使用时，四个页面均为空。点「＋」添加会议、订阅和额度平台。跟踪投稿时，选择常用平台并在官网登录。上图为 Mac 版示例。
 
-[使用指南](GUIDE.md) · [导出日历与备份](GUIDE.md#隐私与备份)
+[Mac 使用指南](GUIDE.md) · [Windows 使用与构建](windows/README.md) · [Mac 源码构建](GUIDE.md#从源码构建) · [导出日历与备份](GUIDE.md#隐私与备份)
 
 ## 隐私与许可
 
-会议、投稿记录、订阅和个人提醒都保存在这台 Mac 上。仅在跟踪投稿时需要登录对应平台或在官网查稿。DeadLine 不读取个人用量、聊天记录或支付信息。
+会议、投稿记录、订阅和个人提醒均保存在本机，Mac 与 Windows 之间不自动同步。仅在跟踪投稿时需要登录对应平台或在官网查稿。DeadLine 不读取个人用量、聊天记录或支付信息。
 
 项目采用 [DeadLine License 1.0（No Claude）](LICENSE)。你仍可以记录 Claude 订阅，接收额度重置提醒。
 

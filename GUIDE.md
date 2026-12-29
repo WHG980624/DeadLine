@@ -13,11 +13,19 @@
 
 ## 初次使用
 
-DeadLine 1.0.0 正在维护，暂不提供安装包。
+### Windows 11 x64
 
-1. 在 macOS 15 或更高版本上[从源码构建](#从源码构建)。
+1. [下载 Windows 预览版](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip)，完整解压 ZIP，保留所有子文件夹。双击 `DeadLine.exe`。程序已包含 .NET，需使用 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+2. 点击任务栏时钟旁的绿色图标展开小窗。图标可能位于「显示隐藏的图标」中。再次点击、点窗外或按 Esc 收起，右键打开设置或退出。
+3. 在「投稿进度」点「＋」添加平台，在官网登录后点「同步投稿」。其他操作见 [Windows 版使用说明](windows/README.md)。
+
+### macOS 15 及以上
+
+1. [下载 Mac 版](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg)，打开 DMG，将 DeadLine 拖入「应用程序」。也可[从源码构建](#从源码构建)。
 2. 打开 DeadLine，允许发送通知。点击菜单栏的沙漏，首次使用时四个页面都没有预设内容。「会议」「订阅」和「额度重置」点「＋」添加，「投稿进度」直接选平台。
 3. 提醒需要 DeadLine 在后台运行。如需开机自动启动，先将应用移到「应用程序」文件夹，再到设置里开启。
+
+以下章节以 Mac 版为例。
 
 ## 关注会议
 

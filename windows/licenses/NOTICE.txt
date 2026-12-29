@@ -1,0 +1,29 @@
+DeadLine for Windows 0.1 preview
+
+DeadLine original work and artwork
+See LICENSE.txt and previous-MIT.txt.
+
+PaperDeck by elianafang
+Portions of readers/CMT.js, Elsevier.js, Publishers.js and Springer.js are
+adapted from PaperDeck at 153dd0d9e00c6b5d15fa601fd1a725b261dedd1d.
+The original MIT notice is in paperdeck-MIT.txt.
+
+CCFDDL
+Public conference data from https://ccfddl.com/conference/initial.json
+Times converted for display. See ccfddl-MIT.txt.
+
+Public quota announcements
+https://codex-resets.com/
+https://agyreset.com/
+Claude Resets, https://claude-resets.com/llms.txt
+Data from Claude Resets is provided under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+DeadLine filters the event history and converts dates into the selected time zone.
+
+Microsoft .NET runtime and Windows Desktop
+See dotnet-license.txt, dotnet-notices.txt and WindowsDesktop.txt.
+Microsoft Edge WebView2 SDK and loader
+See WebView2-license.txt and WebView2-notice.txt.
+
+Names and icons identifying third-party services belong to their respective owners.
+These services do not endorse this application.

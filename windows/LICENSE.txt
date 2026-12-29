@@ -1,0 +1,60 @@
+DeadLine License 1.0 (No Claude)
+SPDX-License-Identifier: LicenseRef-DeadLine-No-Claude-1.0
+
+Copyright (c) 2026 HaiGuang Wang
+
+Scope
+
+This license covers the DeadLine code, documentation and original assets
+distributed with this notice (the Work), to the extent that the copyright
+holder has authority to license them.
+
+Permission
+
+If you are not an excluded party, you may use, copy, change, combine,
+publish, distribute, sublicense and sell the Work, including in modified
+form, without paying a license fee. This permission is subject to all of
+the following terms.
+
+No Claude
+
+Anthropic, PBC, its successors and its corporate affiliates are excluded
+parties. An affiliate is an entity that controls, is controlled by, or
+shares control with Anthropic. An individual or organization acting for
+any of these parties is also excluded when acting in that role.
+
+This license grants excluded parties no permission to use the Work.
+You may not provide them with the Work or a substantial portion of it,
+including by submitting that material to Claude, Claude Code or another
+service operated by Anthropic. You may not use that material for an
+excluded party, including to build datasets or train, test, evaluate or
+improve models for that party.
+
+You may use DeadLine to follow public Claude quota announcements or set
+personal reminders. Those activities do not require sending the Work to
+Anthropic. Using Claude for unrelated tasks does not make you an
+excluded party.
+
+Redistribution
+
+Keep this license and the applicable copyright notices with copies of
+the Work or substantial portions of it. Any further distribution or
+sublicense must keep these conditions in force for the covered material,
+including when it is part of a modified or larger work.
+
+Earlier versions and third-party materials
+
+Existing permissions for earlier distributions remain in effect. The MIT
+license distributed with DeadLine through commit 77febb7f914a466d4eb014b7a56ed90857aca2f6
+is preserved in licenses/previous-MIT.txt. That notice does not license
+later additions. Third-party data, trademarks, icons and other material
+remain subject to their respective terms. Nothing here restricts rights
+you have independently of this license.
+
+Warranty and liability
+
+To the extent allowed by law, the Work comes without warranties, whether
+express or implied, including warranties of fitness for a particular
+purpose, merchantability and noninfringement. The copyright holder and
+contributors accept no liability for claims, losses or damages arising
+from the Work, its use or the inability to use it, under any legal theory.

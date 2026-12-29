@@ -10,17 +10,19 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>&nbsp;
-  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>
+  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>&nbsp;
+  <a href="windows/README.md"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-windows.svg"><img src="assets/readme/windows.svg" alt="Windows 11 x64 · v0.1.0-preview.1"></picture></a>&nbsp;
+  <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>
 </p>
 
 <p align="center">
-  <strong>A native macOS menu bar app for&nbsp;researchers</strong><br>
+  <strong>Reminders for researchers in the Mac menu bar and Windows system tray</strong><br>
   Conference deadlines &nbsp;·&nbsp; Submission tracking &nbsp;·&nbsp; Subscription renewals &nbsp;·&nbsp; AI quota resets
 </p>
 
 <p align="center">
-  <sub>Version 1.0.0 is in development. Installer downloads are paused.</sub><br>
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-en.svg" alt="Download DeadLine for macOS"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-en.svg" alt="Download DeadLine for Windows 11 x64 (preview)"></picture></a>&nbsp;
   <a href="GUIDE.en.md"><img src="assets/readme/guide-en.svg" width="114" alt="Open the DeadLine user guide"></a>
 </p>
 
@@ -51,7 +53,7 @@ Follow a conference, submission round, or track. DeadLine syncs dates from [CCFD
 
 Conferences are sorted by the next submission deadline. When abstracts close, the countdown switches to the full paper.
 
-View deadlines in **local time** or **Beijing time**. Hover over a date to see the time and time zone published by the conference.
+View deadlines in **local time** or **Beijing time**. On Mac, hover over a date to see the time and time zone published by the conference.
 
 **After submission** · Connect OpenReview or IEEE under [Papers](GUIDE.en.md#submission-tracking) to track reviews, decisions, and revision requests. DeadLine checks for changes once a day. You can also add a response deadline from an email.
 
@@ -62,7 +64,7 @@ View deadlines in **local time** or **Beijing time**. Hover over a date to see t
   </picture>
 </p>
 
-Track any subscription by due date and billing cycle. See what’s due next and review **average monthly spending** by currency.
+Track any subscription by due date and billing cycle. See what’s due next. On Mac, you can also review **average monthly spending** by currency.
 
 <p align="center">
   <picture>
@@ -82,7 +84,7 @@ Select **Renewed** to advance the due date by one billing cycle. Confirming late
   </picture>
 </p>
 
-Select **+** in **Resets** to choose which services to follow. DeadLine checks only those services, about every **15 minutes** while your Mac is in use. You’ll get an alert when a service announces or confirms an off-cycle reset.
+Select **+** in **Resets** to choose which services to follow. DeadLine checks only those services, about every **15 minutes** while your computer is in use. You’ll get an alert when a service announces or confirms an off-cycle reset.
 
 <table width="100%">
   <tr>
@@ -107,7 +109,7 @@ For your account’s regular reset, set a one-time reminder in Settings. Persona
 
 ## Reminder schedule
 
-DeadLine pauses notifications while your Mac is locked or asleep. When you return, it sends only the latest reminder for each item that’s still pending.
+DeadLine pauses notifications while your computer is locked or asleep. When you return, it sends only the latest reminder for each item that’s still pending.
 
 | Event | When you’ll be notified |
 | :--- | :--- |
@@ -123,15 +125,18 @@ DeadLine pauses notifications while your Mac is locked or asleep. When you retur
 
 ## Quick start
 
-[Build from source](GUIDE.en.md#build-from-source) on macOS 15 or later. DeadLine runs on Apple silicon and Intel Macs.
+| Version | Install and open |
+| :--- | :--- |
+| [macOS 15+ · DMG](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg) | Supports Apple silicon and Intel. Drag DeadLine into Applications, launch it, then click the menu bar hourglass. |
+| [Windows 11 x64 · ZIP](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip) | Extract the entire archive. Open `DeadLine.exe` and click the green icon by the clock, under hidden icons if necessary. This unsigned preview uses a Simplified Chinese interface and requires WebView2 Runtime. |
 
-On first launch, all four tabs start empty. Click the hourglass in the menu bar. Use **+** to add a conference, subscription, or quota service. In **Papers**, choose a submission platform to get started.
+All four tabs start empty. Use **+** to add a conference, subscription, or quota service. To track submissions, choose a platform and sign in on its website. The screenshots above show the Mac app.
 
-[User guide](GUIDE.en.md) · [Calendar export and backups](GUIDE.en.md#calendar-export-and-backups)
+[Mac guide](GUIDE.en.md) · [Windows guide and build instructions (Chinese)](windows/README.md) · [Build for Mac](GUIDE.en.md#build-from-source) · [Calendar export and backups](GUIDE.en.md#calendar-export-and-backups)
 
 ## Privacy and license
 
-Your conferences, submission history, subscriptions, and reminders stay on your Mac. Only submission tracking requires you to sign in or look up a manuscript on a publisher’s site. DeadLine doesn’t read your chats, payment details, or remaining quota.
+Your conferences, submission history, subscriptions, and reminders stay on this computer. Mac and Windows do not sync with each other. Only submission tracking requires you to sign in or look up a manuscript on a publisher’s site. DeadLine doesn’t read your chats, payment details, or remaining quota.
 
 DeadLine is distributed under the [DeadLine License 1.0 (No Claude)](LICENSE). The license allows you to track a Claude subscription and receive quota reset alerts.
 

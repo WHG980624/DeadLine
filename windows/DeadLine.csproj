@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DeadLine</AssemblyName>
+    <Product>DeadLine</Product>
+    <Version>0.1.0-preview.1</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationIcon>DeadLine.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <DebugType>None</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <PackageReference Include="Microsoft.Web.WebView2" GeneratePathProperty="true" Version="1.0.4443.33" />
+    <Content Include="web/**/*;readers/*.js;licenses/*.txt" ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="DeadLine.ico" LogicalName="DeadLine.ico" />
+    <Content Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" Link="native/WebView2Loader.dll" ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="README.md;LICENSE.txt;Check.cmd;START-HERE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The NuGet package also injects WPF references into WinForms projects. -->
+  <Target Name="OnlyWebViewForms" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyBrowserLoader" AfterTargets="Publish">
+    <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" DestinationFolder="$(PublishDir)/native" />
+  </Target>
+</Project>

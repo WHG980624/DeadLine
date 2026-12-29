@@ -13,11 +13,19 @@
 
 ## Installation
 
-DeadLine 1.0.0 is in development. Installer downloads are paused.
+### Windows 11 x64
 
-1. [Build the app from source](#build-from-source) on macOS 15 or later.
+1. [Download the Windows preview](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip), extract the entire ZIP and run `DeadLine.exe`. The app includes .NET and requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The preview uses Simplified Chinese.
+2. Click the green icon by the clock to open the panel. Check hidden icons if needed. Click again, click outside the panel or press Esc to hide it. Right-click for settings or to quit.
+3. In **投稿进度** (Papers), select **+**, choose a platform, sign in on its website and select **同步投稿** (Sync). See the [Windows guide in Chinese](windows/README.md) for details.
+
+### macOS 15 and later
+
+1. [Download the Mac app](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg), open the DMG and drag DeadLine into Applications. You can also [build from source](#build-from-source).
 2. Allow notifications and click the hourglass in the menu bar. On a fresh install, all four tabs start empty. Click **+** to add a conference, subscription, or quota service. In **Papers**, choose a platform.
 3. Keep DeadLine running to receive reminders. To enable **Launch at Login**, move the app to **Applications** first.
+
+The following sections describe the Mac app.
 
 ## Conference deadlines
 

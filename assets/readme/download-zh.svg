@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="174" height="44" viewBox="0 0 174 44" role="img" aria-labelledby="title description">
   <title id="title">下载 macOS 版</title>
-  <desc id="description">前往 DeadLine 的 macOS 发布页</desc>
+  <desc id="description">下载 DeadLine 的 macOS 通用版磁盘映像</desc>
   <rect width="174" height="44" rx="13" fill="#116445"/>
   <g id="download-tray" fill="none" stroke="#EBFFF2" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round">
     <path d="M31 12.5v13.8m-5.2-5.1 5.2 5.2 5.2-5.2"/>
