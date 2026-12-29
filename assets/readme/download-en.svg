@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="44" viewBox="0 0 174 44" role="img" aria-labelledby="title description">
+  <title id="title">Download for Mac</title>
+  <desc id="description">Open the DeadLine release for Mac</desc>
+  <rect width="174" height="44" rx="13" fill="#116445"/>
+  <g id="download-tray" transform="translate(-8 0)" fill="none" stroke="#EBFFF2" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M31 12.5v13.8m-5.2-5.1 5.2 5.2 5.2-5.2"/>
+    <path d="M21.8 25v3.3a2.7 2.7 0 0 0 2.7 2.7h13a2.7 2.7 0 0 0 2.7-2.7V25"/>
+  </g>
+  <text x="104" y="27.3" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Helvetica Neue,Arial,sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Download for Mac</text>
+</svg>

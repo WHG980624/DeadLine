@@ -1,168 +1,136 @@
-[简体中文](README.md) · **English**
-
-<h1 align="center">DeadLine</h1>
-
-<p align="center">
-  <a href="LICENSE"><img src="assets/readme/license.svg" alt="DeadLine License 1.0 (No Claude)" height="28"></a>
+<p align="right">
+  <a href="README.md">简体中文</a> &nbsp;·&nbsp; <strong>English</strong>
 </p>
 
 <p align="center">
-  <strong>Conference deadlines and subscription renewals, right in your Mac menu bar.</strong><br>
-  Track every submission stage in local time, sync public CCFDDL dates automatically,<br>
-  and confirm renewals once they're due. Lightweight native Swift app with zero dependencies.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-en-dark.png">
+    <img src="assets/readme/hero-en-light.png" width="100%" alt="DeadLine for Mac showing conference deadlines, upcoming renewals, and AI quota resets">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><strong>Download for macOS</strong></a> ·
-  <a href="#conference-deadlines">Conferences</a> ·
-  <a href="#subscription-renewals">Subscriptions</a> ·
-  <a href="#smart-reminders">Reminders</a> ·
-  <a href="#download--install">Install</a> ·
-  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a>
+  <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>&nbsp;
+  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>
 </p>
 
 <p align="center">
-  <img src="assets/readme/conferences.png" width="45%" alt="DeadLine Conferences panel showing real ISCA, OSDI, IJCAI, and ICML submission countdowns, three-tab bar, and search button">
-  &nbsp;&nbsp;
-  <img src="assets/readme/catalog.png" width="45%" alt="DeadLine inline CCFDDL conference directory with search, CCF A/B/C rank filters, domain chips, and one-click follow toggles">
+  <strong>A native macOS menu bar app for&nbsp;researchers</strong><br>
+  DeadLine syncs abstract and full paper deadlines from CCFDDL, reminds you before subscriptions expire, and tracks off‑cycle quota resets for Codex, Antigravity, and Claude.
 </p>
 
 <p align="center">
-  <img src="assets/readme/subscriptions.png" width="45%" alt="DeadLine Subscriptions panel showing per-currency monthly spending, minute-precise due times, and due-time renewal confirmation">
-  &nbsp;&nbsp;
-  <img src="assets/readme/quota.png" width="45%" alt="DeadLine Quota Resets panel showing Codex and Antigravity reset status, last reset timestamps, and collapsible reset history">
+  <a href="https://github.com/WHG980624/DeadLine/releases/latest"><img src="assets/readme/download-en.svg" width="174" alt="Download DeadLine for Mac"></a>&nbsp;
+  <a href="GUIDE.en.md"><img src="assets/readme/guide-en.svg" width="114" alt="Open the DeadLine user guide"></a>
 </p>
 
 <p align="center">
-  <sub>Native menu bar UI preview (v1.3.0) · macOS 15+ · English &amp; Simplified Chinese interface</sub>
+  <a href="#reminder-schedule">Reminder&nbsp;Schedule</a> ·
+  <a href="#quick-start">Quick&nbsp;Start</a> ·
+  <a href="GUIDE.en.md#data-sources">Data&nbsp;Sources</a> ·
+  <a href="#privacy-and-license">Privacy&nbsp;&amp;&nbsp;License</a>
 </p>
 
-## Three timelines in one menu bar
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-chapter-submission-en.svg">
+    <img src="assets/readme/chapter-submission-en.svg" width="100%" alt="01 · CONFERENCES · Abstract and full paper deadlines">
+  </picture>
+</p>
 
-You don't want to keep checking calendars, billing pages, and announcement trackers every day, yet paper deadlines, subscription renewals, and extra quota resets are easy to miss right before they hit. DeadLine puts all three behind a single hourglass icon in the macOS menu bar so you can switch between **Conferences**, **Subscriptions**, and **Quota Resets** in one click.
+Follow a conference, submission round, or track. DeadLine syncs dates from [CCFDDL](https://ccfddl.com/) and schedules separate reminders for abstracts, full papers, and supplementary materials.
 
-| View | What you see at a glance | How it stays current |
-| --- | --- | --- |
-| **Conferences** | Abstract, full-paper, and supplementary cutoffs sorted by urgency in your **Local** or **Beijing (`UTC+8`)** timezone, with quick inline list filtering. | Ships with a starter AI/CV/ML conference catalog and syncs confirmed updates from [CCFDDL](https://ccfddl.com/) automatically, including track/round selection. |
-| **Subscriptions** | Per-currency monthly spend summary, cycle progress bars, and exact due-time (`HH:mm`) countdowns. | Reminds ahead of the exact due minute (**1d / 1h / 15m**), surfaces **Renewed / Not Renewed** once due, and preserves your billing anchor day and time. |
-| **Quota Resets** | Next reset timing (confirmed time, approximate date/time, or not announced), last reset time, and a collapsible history list for Codex and Antigravity. | Checks [Codex Resets](https://codex-resets.com) and [AGY Reset](https://agyreset.com) on launch, on wake, and about every 15 minutes while in use; toggle alerts in Settings. |
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-submission-en-dark.png">
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-submission-en-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/submission-en-dark.png">
+    <img src="assets/readme/submission-en-light.png" width="100%" alt="The countdown switches from the abstract to the full paper.">
+  </picture>
+</p>
 
-## Conference deadlines
+Conferences are sorted by the next submission deadline. When abstracts close, the countdown switches to the full paper.
 
-Academic submissions rarely boil down to a single date. DeadLine tracks each stage of a conference edition separately and highlights whichever cutoff comes next.
+View deadlines in **local time** or **Beijing time**. Hover over a date to see the time and time zone published by the conference.
 
-- **Stage-by-stage breakdown & original timezone preview.** Expand any conference card to compare **Abstract / Registration**, **Full Paper**, and **Supplementary Material** side by side. Passed stages check off automatically, the next cutoff stays highlighted, and hovering any timestamp shows the original official timezone string (such as `2026.11.16 23:59 AoE`).
-- **Quick filter & context menu actions.** Click the magnifying glass button (or press `⌘F`) to filter tracked venues by name, domain, or track, with matching groups expanding automatically. Right-clicking any card lets you copy a formatted deadline, open its official CFP page, mute a single conference, edit details, or unfollow it.
-- **Automatic timezone conversion.** Parses `AoE` (`UTC-12`), `PT` (DST-aware), `UTC`/`GMT`, arbitrary `UTC±HH:MM` offsets, and IANA timezones, displaying every countdown in either your **Mac's local timezone** or **Beijing Time (`UTC+8`)**. Urgency bars shift to amber within 14 days and red within 48 hours.
-- **Smart grouping and lifecycle.** Collapsible **Upcoming**, **Pending**, and **Closed** groups sort upcoming venues by their next submission stage rather than the conference start date. If an abstract deadline passes while the full-paper date is still `TBD`, the conference stays in *Pending* instead of being archived as closed. Closed editions remain visible for 30 days after their final cutoff, then leave the main list while staying in exports.
-- **Built-in CCFDDL catalog browser & custom entries.** First launch preloads common AI/CV/ML venues (CVPR, ICCV, ECCV, ICML, NeurIPS, ICLR, AAAI, IJCAI). Clicking **＋** (or **Settings → Browse & Manage Conferences**) opens an inline browser right inside the menu bar popover covering all **380+ CCFDDL conferences** across 10 CS domains. Search by abbreviation or name, filter by CCF rank (`A / B / C`) or research area, and follow or unfollow any venue in one click. For workshops and journals not listed in CCFDDL, click **Custom** to add them manually (website URL and domain are both optional).
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-chapter-billing-en.svg">
+    <img src="assets/readme/chapter-billing-en.svg" width="100%" alt="02 · SUBSCRIPTIONS · Renewals and expirations">
+  </picture>
+</p>
 
-### Automatic CCFDDL sync
+Track any subscription by due date and billing cycle. See what’s due next and review **average monthly spending** by currency.
 
-DeadLine reads the public [CCFDDL conference feed](https://ccfddl.com/conference/initial.json) directly from the running Mac app on launch, on wake, and periodically in the background, caching the directory locally for fast offline browsing. After a successful sync it reuses cached dates for 24 hours, and you can trigger an immediate refresh or inspect sync status anytime in Settings.
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-billing-en-dark.png">
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-billing-en-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/billing-en-dark.png">
+    <img src="assets/readme/billing-en-light.png" width="100%" alt="A monthly subscription before and after renewal.">
+  </picture>
+</p>
 
-- **Targeted matching.** Syncs every venue you follow (case-insensitive) and appends newer editions once a future cutoff is published.
-- **Multi-track / multi-round support.** For multi-round or multi-track venues (such as OOPSLA or VLDB), DeadLine defaults to the next upcoming round automatically. You can pick a specific round or track inside the conference editor, and future CCFDDL syncs preserve that selection.
-- **Conservative merging.** `TBD` entries never overwrite existing dates, and local notes or supplementary deadlines stay intact. If a background sync updates dates while the editor is open, saving notes or other fields will not overwrite the newly synced dates; if both sides changed deadlines, DeadLine asks you to reopen the editor before saving.
+Select **Renewed** to advance the due date by one billing cycle. Confirming late won’t change your billing date.
 
-## Subscription renewals
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-chapter-reset-en.svg">
+    <img src="assets/readme/chapter-reset-en.svg" width="100%" alt="03 · AI SERVICES · Off-cycle quota resets">
+  </picture>
+</p>
 
-Track recurring tools, cloud services, and memberships in a lightweight local ledger without turning your menu bar into a spreadsheet.
+DeadLine checks the public trackers below about every **15 minutes** while you use your Mac. You’ll get an alert when a service announces or confirms an off-cycle reset.
 
-- **Per-currency monthly overview.** Supports `CNY`, `USD`, `HKD`, `EUR`, `GBP`, `JPY`, and custom currencies. The summary card calculates normalized monthly spending separately for each currency (dividing quarterly bills by 3, yearly bills by 12, and custom N-day cycles proportionally) without converting across currencies with guessed exchange rates.
-- **Calendar-accurate cycles down to the minute.** Supports **Monthly**, **Quarterly**, **Yearly**, and **Custom (1–3650 days)** billing intervals with exact hour & minute (`HH:mm`) due times. Anchor days and times stay intact across short months and leap years: a monthly bill anchored to the 31st at `14:35` lands on Feb 28 `14:35` and returns to Mar 31 `14:35`; a yearly Feb 29 renewal rolls cleanly to Feb 28 at the same time.
-- **Explicit due-time confirmation.** Cycle bars turn amber within 7 days and red within 24 hours, switching to an hour/minute countdown under 48 hours. Once the exact due time arrives, an inline confirmation banner appears right on the card:
+<table width="100%">
+  <tr>
+    <td width="290" align="center"><a href="https://codex-resets.com"><img src="assets/readme/codex.png" width="32" alt="Codex Resets · ChatGPT"><br><strong>Codex</strong></a></td>
+    <td width="420" align="center"><a href="https://agyreset.com"><img src="assets/readme/antigravity.png" width="32" alt="AGY Reset"><br><strong>Antigravity</strong></a></td>
+    <td width="290" align="center"><a href="https://claude-resets.com"><img src="assets/readme/claude.png" width="32" alt="Claude Resets"><br><strong>Claude</strong></a></td>
+  </tr>
+</table>
 
-| Choice | What happens to your local ledger |
-| --- | --- |
-| **Renewed** | Advances one full cycle from the recorded due time (not the moment you click) while preserving the anchor day and `HH:mm`. |
-| **Not Renewed** | Marks the item `expired` while keeping its timestamp and notes so you can record a renewal later if you resume. |
+<p align="center">
+  <picture>
+    <source media="(max-width: 620px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-reset-en-dark.png">
+    <source media="(max-width: 620px)" srcset="assets/readme/compact-reset-en-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/reset-en-dark.png">
+    <img src="assets/readme/reset-en-light.png" width="100%" alt="Antigravity marks a reset on the day it happens and lists it under previous resets the next day.">
+  </picture>
+</p>
 
-You can also switch any subscription between **Active**, **Expired**, **Paused**, and **Cancelled** in the editor. Confirmation updates your local record only and never connects to external billing or payment accounts.
+Confirmed resets stay marked **Reset** until midnight in your selected time zone, then move to history. Forecasts and reset credits appear in the panel without triggering alerts.
 
-## Smart reminders
+For your account’s regular reset, set a one-time reminder in Settings. Personal reminders never appear in the public reset history.
 
-| Trigger | Default timing | Behavior |
-| --- | --- | --- |
-| First confirmed CCFDDL cutoff | Announced once | Fires when a pending or newly added edition gets its first concrete future date |
-| Abstract / registration & full-paper deadline | **30 / 7 / 1 days** before | Each lead time can be toggled individually in Settings |
-| Supplementary material | **1 day** before | Single reminder per stage |
-| Active subscription | **1 day / 1 hour** before exact due time (optional **15 min**) | Each lead window can be toggled in Settings; shows exact `HH:mm` in the alert |
-| Announced automatic quota reset | Once on announcement; again **30 min** before a confirmed time | Toggle in **Settings → Quota Reset Reminders**; estimates and credits are display-only |
+## Reminder schedule
 
-**Awake-only delivery with smart catch-up.** DeadLine checks session state before posting notifications and waits while your Mac is asleep or locked. When you unlock after missing earlier thresholds (say, 5 days before a paper is due), you receive one accurate reminder (*5 days remaining*) rather than a burst of outdated 30-day and 7-day alerts. Clicking a notification opens the standalone management window straight to the matching **Conferences**, **Subscriptions**, or **Quota Resets** tab.
+DeadLine pauses notifications while your Mac is locked or asleep. When you return, it sends only the latest reminder for each item that’s still pending.
 
-## Built for everyday macOS use
+| Event | When you’ll be notified |
+| :--- | :--- |
+| New conference deadline | When DeadLine first syncs the published date |
+| Abstract, registration, or full paper | **30 days**, **7 days**, and **1 day** before the deadline |
+| Supplementary materials | **1 day** before the deadline |
+| Subscription renewal or expiration | **1 day** and **1 hour** in advance, with an optional alert **15 minutes** before the due time |
+| Announced quota reset | On announcement, then **30 minutes** before the reset if the exact time is known |
+| Unannounced quota reset | When DeadLine detects a reset confirmed that day |
+| Personal quota reminder | **30 minutes** before the time you set |
 
-- **Quiet menu bar footprint.** Runs as an accessory app (`LSUIElement`) with a native monochrome hourglass icon and no Dock clutter. Hover the icon to see the nearest upcoming conference countdown and how many items need attention within 24 hours.
-- **Native light and dark UI.** Built with SwiftUI and AppKit `.popover` materials, adapting automatically to system light/dark mode. The popover resizes to fit its content, and the standalone window opened from notifications can fold back into the menu bar in one click.
-- **Bilingual UI, login toggle & update check.** Automatically follows macOS language preferences (**System**, **English**, or **简体中文**) and lets you switch anytime in Settings alongside a native **Launch at Login** switch (`SMAppService`) and manual GitHub Releases update checks.
-- **Local-first storage & corruption guard.** Everything is stored locally in one human-readable JSON file (`~/Library/Application Support/ShixuReminders/state.json`, keeping the legacy folder name) using atomic writes and strict schema validation. If the file is ever corrupted, writes pause automatically so existing data is never overwritten.
-- **Calendar export & backup restore.** Export deadlines as a standard **`.ics` calendar**, or **export and import JSON backups** right from Settings.
-- **Zero third-party dependencies.** Pure Swift 5 and Apple system frameworks. Network access is limited to read-only requests for the public CCFDDL JSON feed, public quota reset trackers, and optional manual update checks via the GitHub Releases API, with no accounts, no API keys, no personal usage access, and no telemetry. Public quota records are cached separately in `quota-cache.json`.
+## Quick start
 
-## Download & install
+**[Download DeadLine v1.0.0 for Mac](https://github.com/WHG980624/DeadLine/releases/latest)** · macOS 15 or later · Universal build for Apple silicon and Intel Macs
 
-Current version: **[v1.3.0](https://github.com/WHG980624/DeadLine/releases/tag/v1.3.0)**. Supports **macOS 15 (Sequoia)+** on both **Apple Silicon (M series)** and **Intel** Macs.
+Open the disk image, drag **DeadLine** to **Applications**, and allow notifications on first launch. Click the hourglass in the menu bar to follow a conference or add a subscription.
 
-| Platform | Installer |
-| --- | --- |
-| macOS 15+ (Apple Silicon & Intel) | [Download Latest Universal DMG](https://github.com/WHG980624/DeadLine/releases/latest) |
+[Installation notes](GUIDE.en.md#installation) · [User guide](GUIDE.en.md) · [Calendar export and backups](GUIDE.en.md#calendar-export-and-backups) · [Build from source](GUIDE.en.md#build-from-source)
 
-[All Releases](https://github.com/WHG980624/DeadLine/releases)
+## Privacy and license
 
-1. Open the DMG and drag **DeadLine.app** into **Applications**.
-2. **First launch:** Because this open-source build is ad-hoc signed rather than Apple Developer signed and notarized, macOS Gatekeeper may block the first open with an "unverified developer" or "damaged" warning. Clear the quarantine flag once in Terminal, then launch normally:
+Conferences, subscriptions, and personal reminders are stored on your Mac. No account or API key is required. DeadLine doesn’t read your chats, payment details, or remaining quota.
 
-```sh
-xattr -dr com.apple.quarantine /Applications/DeadLine.app
-```
+DeadLine is distributed under the [DeadLine License 1.0 (No Claude)](LICENSE). The license allows you to track a Claude subscription and receive quota reset alerts.
 
-*(If macOS only reports an unverified developer, you can alternatively open **System Settings → Privacy & Security** after dismissing the dialog and click **Open Anyway**. If it says the app is damaged, run the Terminal command above.)*
-
-3. Click the hourglass icon in the menu bar, allow macOS notifications when prompted, and configure **Launch at Login**, **Language**, or **Display Time Zone** inside **Settings**.
-
-<details>
-<summary><strong>Build from source &amp; development</strong></summary>
-
-Requires **macOS 15+** and Xcode Command Line Tools (`xcode-select --install`).
-
-```sh
-git clone https://github.com/WHG980624/DeadLine.git
-cd DeadLine
-bash build.sh
-open "build/DeadLine.app"
-```
-
-`build.sh` compiles directly against system frameworks, ad-hoc signs `build/DeadLine.app`, and runs the built-in self-test suite automatically.
-
-| Path | Responsibility |
-| --- | --- |
-| [`Sources/App.swift`](Sources/App.swift) | App entry point, `NSStatusItem` popover lifecycle, and wake/unlock observers |
-| [`Sources/Dashboard.swift`](Sources/Dashboard.swift) | Menu bar popover UI, conference and subscription cards, Settings screen, adaptive palette |
-| [`Sources/Views.swift`](Sources/Views.swift) | Conference and subscription editors, standalone management window, JSON export panel |
-| [`Sources/ConferenceModels.swift`](Sources/ConferenceModels.swift) | Conference schema, stage resolution, timeline grouping, timezone parsing, CCFDDL merge |
-| [`Sources/Subscriptions.swift`](Sources/Subscriptions.swift) | Billing cycle rollover, month-end/leap-year anchor math, per-currency monthly totals |
-| [`Sources/Notifications.swift`](Sources/Notifications.swift) | Awake-only reminder planner, deduplication ledger, `UserNotifications` delivery |
-| [`Sources/QuotaTracking.swift`](Sources/QuotaTracking.swift) / [`QuotaFeeds.swift`](Sources/QuotaFeeds.swift) / [`QuotaPanel.swift`](Sources/QuotaPanel.swift) | Public quota reset feeds, timing precision parser, history merging, and UI cards |
-| [`Sources/Store.swift`](Sources/Store.swift) | Observable state store, atomic JSON persistence, login item control, update check, sync throttling |
-| [`Sources/Localization.swift`](Sources/Localization.swift) | English &amp; Simplified Chinese localization tables and system/Beijing timezone preference |
-| [`Sources/SelfTests.swift`](Sources/SelfTests.swift) | Built-in test suite covering timezones, billing cycles, multi-track sync, localization, and awake reminders |
-| [`Resources/conferences.json`](Resources/conferences.json) | Starter AI/CV/ML conference catalog loaded on first launch |
-| [`build.sh`](build.sh) | Zero-dependency `swiftc` build, `.app` packaging, ad-hoc signing, and self-test runner |
-
-Run the built-in self-test suite anytime after building:
-
-```sh
-build/DeadLine.app/Contents/MacOS/DeadLine --self-test
-```
-
-</details>
-
-## Acknowledgments
-
-Conference deadline synchronization is powered by the open-source [CCFDDL (`ccfddl/ccf-deadlines`)](https://github.com/ccfddl/ccf-deadlines) project ([ccfddl.com](https://ccfddl.com/)). Thanks to its maintainers and contributors for keeping academic conference schedules accurate and openly accessible.
-
-## License
-
-[DeadLine License 1.0 (No Claude)](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
+<p align="center">
+  <sub>© 2026 HaiGuang Wang</sub>
+</p>

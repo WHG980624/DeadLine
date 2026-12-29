@@ -1,11 +1,13 @@
-[← 返回 DeadLine](README.md)
+[← 返回 DeadLine](README.md) · [English](GUIDE.en.md)
 
 # DeadLine 使用指南
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/zh-dark.png">
-    <img src="assets/readme/zh-light.png" width="100%" alt="会议、订阅和额度重置面板。订阅为示例数据。">
+    <source media="(max-width: 680px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-guide-map-zh-dark.svg">
+    <source media="(max-width: 680px)" srcset="assets/readme/compact-guide-map-zh-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/guide-map-zh-dark.svg">
+    <img src="assets/readme/guide-map-zh-light.svg" width="100%" alt="会议摘要与全文分别在截止前 30 天、7 天和 1 天提醒。订阅默认提前 1 天和 1 小时提醒，可加选 15 分钟。额外重置有预告时通知，时间确定后提前 30 分钟再提醒。个人自然重置可单独设置。">
   </picture>
 </p>
 
@@ -84,16 +86,16 @@ bash build.sh
 open "build/DeadLine.app"
 ```
 
-[构建脚本](build.sh)会编译应用、完成临时签名并运行自检。单独运行自检可用 `build/DeadLine.app/Contents/MacOS/DeadLine --self-test`。
+[构建脚本](https://github.com/WHG980624/DeadLine/blob/main/build.sh)会编译应用、完成临时签名并运行自检。单独运行自检可用 `build/DeadLine.app/Contents/MacOS/DeadLine --self-test`。
 
 | 源码 | 用途 |
 | --- | --- |
-| [App](Sources/App.swift) · [Dashboard](Sources/Dashboard.swift) · [Views](Sources/Views.swift) | 管理菜单栏小窗，在卡片和编辑表单中显示数据，跟随系统切换深浅色。 |
-| [ConferenceModels](Sources/ConferenceModels.swift) | 合并 CCFDDL 日程，换算时区，按投稿阶段排列会议。 |
-| [Subscriptions](Sources/Subscriptions.swift) | 计算下一次续费日期和月均支出。 |
-| [QuotaFeeds](Sources/QuotaFeeds.swift) · [QuotaTracking](Sources/QuotaTracking.swift) · [QuotaPanel](Sources/QuotaPanel.swift) | 读取公开公告，区分日期和确切时刻，合并历史后更新卡片。 |
-| [Store](Sources/Store.swift) · [Notifications](Sources/Notifications.swift) | 将状态安全写入本地，控制同步频率、开机启动和更新检查，记录已发出的通知。 |
-| [SelfTests](Sources/SelfTests.swift) · [QuotaFeedTests](Sources/QuotaFeedTests.swift) | 检查时区换算、跨月续费、多轮截稿、重置解析和提醒去重。 |
+| [App](https://github.com/WHG980624/DeadLine/blob/main/Sources/App.swift) · [Dashboard](https://github.com/WHG980624/DeadLine/blob/main/Sources/Dashboard.swift) · [Views](https://github.com/WHG980624/DeadLine/blob/main/Sources/Views.swift) | 管理菜单栏小窗，在卡片和编辑表单中显示数据，跟随系统切换深浅色。 |
+| [ConferenceModels](https://github.com/WHG980624/DeadLine/blob/main/Sources/ConferenceModels.swift) | 合并 CCFDDL 日程，换算时区，按投稿阶段排列会议。 |
+| [Subscriptions](https://github.com/WHG980624/DeadLine/blob/main/Sources/Subscriptions.swift) | 计算下一次续费日期和月均支出。 |
+| [QuotaFeeds](https://github.com/WHG980624/DeadLine/blob/main/Sources/QuotaFeeds.swift) · [QuotaTracking](https://github.com/WHG980624/DeadLine/blob/main/Sources/QuotaTracking.swift) · [QuotaPanel](https://github.com/WHG980624/DeadLine/blob/main/Sources/QuotaPanel.swift) | 读取公开公告，区分日期和确切时刻，合并历史后更新卡片。 |
+| [Store](https://github.com/WHG980624/DeadLine/blob/main/Sources/Store.swift) · [Notifications](https://github.com/WHG980624/DeadLine/blob/main/Sources/Notifications.swift) | 将状态安全写入本地，控制同步频率、开机启动和更新检查，记录已发出的通知。 |
+| [SelfTests](https://github.com/WHG980624/DeadLine/blob/main/Sources/SelfTests.swift) · [QuotaFeedTests](https://github.com/WHG980624/DeadLine/blob/main/Sources/QuotaFeedTests.swift) | 检查时区换算、跨月续费、多轮截稿、重置解析和提醒去重。 |
 
 ## 数据来源
 

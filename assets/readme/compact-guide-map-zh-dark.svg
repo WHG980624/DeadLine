@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1266" viewBox="0 0 600 1266" role="img" aria-labelledby="title description" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Hiragino Sans GB,Microsoft YaHei,Noto Sans CJK SC,Helvetica Neue,Arial,sans-serif">
+  <title id="title">DeadLine · 提醒时间一览</title>
+  <desc id="description">会议摘要和全文分别提醒。订阅按到期日提前通知。跟踪额外额度重置，个人的自然重置时间可单独设置。</desc>
+  <defs>
+    <linearGradient id="page" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="50%" stop-color="#F3F9FF"/><stop offset="100%" stop-color="#D9E5F6"/></linearGradient>
+    <linearGradient id="metal" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="33%" stop-color="#C8D4DF"/><stop offset="67%" stop-color="#97A7B4"/><stop offset="100%" stop-color="#EFF6FD"/></linearGradient>
+    <linearGradient id="tab" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#89C3FF"/><stop offset="50%" stop-color="#3E89E5"/><stop offset="100%" stop-color="#2761C1"/></linearGradient>
+    <linearGradient id="coin" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FFF6DC"/><stop offset="50%" stop-color="#FFE197"/><stop offset="100%" stop-color="#F6B148"/></linearGradient>
+    <linearGradient id="card" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FFDA8D"/><stop offset="50%" stop-color="#F5AB44"/><stop offset="100%" stop-color="#D77320"/></linearGradient>
+    <linearGradient id="ribbon" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#924312"/><stop offset="50%" stop-color="#764018"/><stop offset="100%" stop-color="#582D17"/></linearGradient>
+    <linearGradient id="green" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#7AE6BF"/><stop offset="50%" stop-color="#2FB788"/><stop offset="100%" stop-color="#10725B"/></linearGradient>
+    <linearGradient id="dial" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FBFFFB"/><stop offset="50%" stop-color="#DDF6EC"/><stop offset="100%" stop-color="#B4E5CE"/></linearGradient>
+    <linearGradient id="frost" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#F8FCFD"/><stop offset="100%" stop-color="#D1E2EE"/></linearGradient>
+    <linearGradient id="blue" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#4C9DFF"/><stop offset="100%" stop-color="#2364D0"/></linearGradient>
+    <linearGradient id="leaf" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#58D3A3"/><stop offset="100%" stop-color="#17815E"/></linearGradient>
+    <clipPath id="frame"><rect width="600" height="1266" rx="24"/></clipPath>
+    <clipPath id="top"><rect width="600" height="182"/></clipPath>
+    <linearGradient id="forest" x1="0%" y1="10%" x2="100%" y2="45%"><stop stop-color="#122B26"/><stop offset=".68" stop-color="#194939"/><stop offset="1" stop-color="#276047"/></linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="600" height="1266" fill="#17221F"/>
+    <g id="heading" clip-path="url(#top)">
+      <rect width="600" height="182" fill="url(#forest)"/>
+      <g transform="translate(573 112)"><g stroke="#9EDDB7" stroke-linecap="round" fill="none" opacity=".49">
+    <circle r="131" stroke-width="1.5" opacity=".39"/>
+    <circle r="90" stroke-width="1.4" opacity=".24"/>
+    <path d="M102 0L120 0" stroke-width="3.1" opacity="0.66"/><path d="M112.4 11.8L119.3 12.5" stroke-width="1.55" opacity="0.49"/><path d="M110.5 23.5L117.4 24.9" stroke-width="1.55" opacity="0.49"/><path d="M107.5 34.9L114.1 37.1" stroke-width="1.55" opacity="0.49"/><path d="M103.2 46L109.6 48.8" stroke-width="1.55" opacity="0.49"/><path d="M88.3 51L103.9 60" stroke-width="3.1" opacity="0.66"/><path d="M91.4 66.4L97.1 70.5" stroke-width="1.55" opacity="0.49"/><path d="M84 75.6L89.2 80.3" stroke-width="1.55" opacity="0.49"/><path d="M75.6 84L80.3 89.2" stroke-width="1.55" opacity="0.49"/><path d="M66.4 91.4L70.5 97.1" stroke-width="1.55" opacity="0.49"/><path d="M51 88.3L60 103.9" stroke-width="3.1" opacity="0.66"/><path d="M46 103.2L48.8 109.6" stroke-width="1.55" opacity="0.49"/><path d="M34.9 107.5L37.1 114.1" stroke-width="1.55" opacity="0.49"/><path d="M23.5 110.5L24.9 117.4" stroke-width="1.55" opacity="0.49"/><path d="M11.8 112.4L12.5 119.3" stroke-width="1.55" opacity="0.49"/><path d="M0 102L0 120" stroke-width="3.1" opacity="0.66"/><path d="M-11.8 112.4L-12.5 119.3" stroke-width="1.55" opacity="0.49"/><path d="M-23.5 110.5L-24.9 117.4" stroke-width="1.55" opacity="0.49"/><path d="M-34.9 107.5L-37.1 114.1" stroke-width="1.55" opacity="0.49"/><path d="M-46 103.2L-48.8 109.6" stroke-width="1.55" opacity="0.49"/><path d="M-51 88.3L-60 103.9" stroke-width="3.1" opacity="0.66"/><path d="M-66.4 91.4L-70.5 97.1" stroke-width="1.55" opacity="0.49"/><path d="M-75.6 84L-80.3 89.2" stroke-width="1.55" opacity="0.49"/><path d="M-84 75.6L-89.2 80.3" stroke-width="1.55" opacity="0.49"/><path d="M-91.4 66.4L-97.1 70.5" stroke-width="1.55" opacity="0.49"/><path d="M-88.3 51L-103.9 60" stroke-width="3.1" opacity="0.66"/><path d="M-103.2 46L-109.6 48.8" stroke-width="1.55" opacity="0.49"/><path d="M-107.5 34.9L-114.1 37.1" stroke-width="1.55" opacity="0.49"/><path d="M-110.5 23.5L-117.4 24.9" stroke-width="1.55" opacity="0.49"/><path d="M-112.4 11.8L-119.3 12.5" stroke-width="1.55" opacity="0.49"/><path d="M-102 0L-120 0" stroke-width="3.1" opacity="0.66"/><path d="M-112.4 -11.8L-119.3 -12.5" stroke-width="1.55" opacity="0.49"/><path d="M-110.5 -23.5L-117.4 -24.9" stroke-width="1.55" opacity="0.49"/><path d="M-107.5 -34.9L-114.1 -37.1" stroke-width="1.55" opacity="0.49"/><path d="M-103.2 -46L-109.6 -48.8" stroke-width="1.55" opacity="0.49"/><path d="M-88.3 -51L-103.9 -60" stroke-width="3.1" opacity="0.66"/><path d="M-91.4 -66.4L-97.1 -70.5" stroke-width="1.55" opacity="0.49"/><path d="M-84 -75.6L-89.2 -80.3" stroke-width="1.55" opacity="0.49"/><path d="M-75.6 -84L-80.3 -89.2" stroke-width="1.55" opacity="0.49"/><path d="M-66.4 -91.4L-70.5 -97.1" stroke-width="1.55" opacity="0.49"/><path d="M-51 -88.3L-60 -103.9" stroke-width="3.1" opacity="0.66"/><path d="M-46 -103.2L-48.8 -109.6" stroke-width="1.55" opacity="0.49"/><path d="M-34.9 -107.5L-37.1 -114.1" stroke-width="1.55" opacity="0.49"/><path d="M-23.5 -110.5L-24.9 -117.4" stroke-width="1.55" opacity="0.49"/><path d="M-11.8 -112.4L-12.5 -119.3" stroke-width="1.55" opacity="0.49"/><path d="M0 -102L0 -120" stroke-width="3.1" opacity="0.66"/><path d="M11.8 -112.4L12.5 -119.3" stroke-width="1.55" opacity="0.49"/><path d="M23.5 -110.5L24.9 -117.4" stroke-width="1.55" opacity="0.49"/><path d="M34.9 -107.5L37.1 -114.1" stroke-width="1.55" opacity="0.49"/><path d="M46 -103.2L48.8 -109.6" stroke-width="1.55" opacity="0.49"/><path d="M51 -88.3L60 -103.9" stroke-width="3.1" opacity="0.66"/><path d="M66.4 -91.4L70.5 -97.1" stroke-width="1.55" opacity="0.49"/><path d="M75.6 -84L80.3 -89.2" stroke-width="1.55" opacity="0.49"/><path d="M84 -75.6L89.2 -80.3" stroke-width="1.55" opacity="0.49"/><path d="M91.4 -66.4L97.1 -70.5" stroke-width="1.55" opacity="0.49"/><path d="M88.3 -51L103.9 -60" stroke-width="3.1" opacity="0.66"/><path d="M103.2 -46L109.6 -48.8" stroke-width="1.55" opacity="0.49"/><path d="M107.5 -34.9L114.1 -37.1" stroke-width="1.55" opacity="0.49"/><path d="M110.5 -23.5L117.4 -24.9" stroke-width="1.55" opacity="0.49"/><path d="M112.4 -11.8L119.3 -12.5" stroke-width="1.55" opacity="0.49"/>
+    <path d="M0 0L-60 -31.2M0 0L31.2 -88.8" stroke-width="5"/>
+    <circle r="7" fill="#CDF1D8" stroke-width="1"/>
+  </g></g>
+      <g transform="translate(30 33) scale(0.82)"><g transform="translate(0 0)">
+  <rect width="88" height="88" rx="21" fill="#283B32"/>
+  <rect x=".75" y=".75" width="86.5" height="86.5" rx="20.25" fill="none" stroke="#DAF1DF" stroke-width="1.5" opacity=".22"/>
+  <g fill="none" stroke="#D9E8C9" stroke-width="3.2" stroke-linecap="round">
+    <rect x="17" y="19" width="54" height="52" rx="8"/>
+    <path d="M17 35H71 M30.5 15V25M57.5 15V25M44 42V54L53 59"/>
+  </g>
+</g></g>
+      <text x="124" y="84" font-size="45" font-weight="650" fill="#F7FCF8" text-anchor="start">提醒时间一览</text>
+      <g transform="translate(47 140) scale(1.19)"><circle r="10" fill="#A5E4C1" opacity=".19"/><circle r="6" fill="#A5E4C1"/>
+    <text x="21" y="7" font-size="21" font-weight="530" fill="#F3FBF7" text-anchor="start">默认提醒</text>
+    <circle cx="148" r="6.7" fill="none" stroke="#B5EBCD" stroke-width="2.8"/>
+    <text x="169" y="7" font-size="21" font-weight="530" fill="#F3FBF7" text-anchor="start">可选提醒</text></g>
+    </g>
+    <g id="paper-deadlines" transform="translate(0 182)">
+<g transform="translate(27 24) scale(0.77)"><g id="submission-art">
+  <ellipse cx="73" cy="125" rx="57" ry="7" fill="#20465F" opacity=".085"/>
+  <g transform="rotate(-9 66 66)">
+    <rect x="11" y="22" width="106" height="99" rx="18" fill="#88A8CD"/>
+    <rect x="11" y="18" width="106" height="99" rx="18" fill="#BED1E4"/>
+    <rect x="11" y="14" width="106" height="99" rx="18" fill="url(#page)" stroke="#BCD1E2" stroke-width="1.25"/>
+    <path d="M11 44V32Q11 14 29 14H99Q117 14 117 32V44Z" fill="url(#tab)"/>
+    <path d="M12 33Q12 15.5 30 15.5H98Q116 15.5 116 33" stroke="#D5EEFF" stroke-opacity=".54" stroke-width="1.6" fill="none"/>
+    <g fill="#2252A3"><circle cx="35" cy="26" r="6"/><circle cx="93" cy="26" r="6"/></g>
+    <g fill="url(#metal)" stroke="#899BAD" stroke-width=".7"><rect x="31.25" y="6" width="7.5" height="22" rx="3.75"/><rect x="89.25" y="6" width="7.5" height="22" rx="3.75"/></g>
+    <g fill="#9EB2C9">
+      <rect x="27" y="55" width="11" height="10" rx="3"/><rect x="48" y="55" width="11" height="10" rx="3"/><rect x="69" y="55" width="11" height="10" rx="3"/><rect x="90" y="55" width="11" height="10" rx="3"/>
+      <rect x="27" y="72" width="11" height="10" rx="3"/><rect x="48" y="72" width="11" height="10" rx="3" fill="#3479D9"/><rect x="69" y="72" width="11" height="10" rx="3"/><rect x="90" y="72" width="11" height="10" rx="3"/>
+      <rect x="27" y="89" width="11" height="10" rx="3"/><rect x="48" y="89" width="11" height="10" rx="3"/><rect x="69" y="89" width="11" height="10" rx="3"/><rect x="90" y="89" width="11" height="10" rx="3"/>
+    </g>
+  </g>
+  <g transform="translate(102 99)">
+    <circle r="31" cy="2" fill="#173960" opacity=".13"/>
+    <circle r="29.5" fill="url(#blue)" stroke="#F5FBFF" stroke-width="3.6"/>
+    <path d="M0 -15V0L11 7" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle r="3.3" fill="white"/>
+  </g>
+</g></g>
+<text x="153" y="70" font-size="33" font-weight="650" fill="#EFF8F4" text-anchor="start">会议截稿</text>
+<text x="153" y="111" font-size="22" font-weight="420" fill="#BDD0C9" text-anchor="start">关注会议后，自动同步 CCFDDL 日程。</text>
+<g id="paper-deadlines-timing" transform="translate(0 202)">
+    <path d="M88 0h423" stroke="#7DB3F8" stroke-width="2.5" stroke-opacity=".57"/><path d="M116.8 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M131.2 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M145.6 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M160 -7v14" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M174.4 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M188.8 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M203.2 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M260 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M274 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M288 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M302 -7v14" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M316 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M330 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M344 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M399.8 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M413.7 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M427.6 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M441.5 -7v14" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M455.4 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M469.3 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M483.2 -4v8" stroke="#7DB3F8" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/>
+<text x="88" y="-25" font-size="24" font-weight="600" fill="#96C4FF" text-anchor="middle">提前 30 天</text><g transform="translate(88 0)"><circle r="14" fill="#7DB3F8" fill-opacity=".16"/><circle r="8" fill="#7DB3F8" stroke="#17221F" stroke-width="2"/></g><text x="232" y="-25" font-size="24" font-weight="600" fill="#96C4FF" text-anchor="middle">7 天</text><g transform="translate(232 0)"><circle r="14" fill="#7DB3F8" fill-opacity=".16"/><circle r="8" fill="#7DB3F8" stroke="#17221F" stroke-width="2"/></g><text x="372" y="-25" font-size="24" font-weight="600" fill="#96C4FF" text-anchor="middle">1 天</text><g transform="translate(372 0)"><circle r="14" fill="#7DB3F8" fill-opacity=".16"/><circle r="8" fill="#7DB3F8" stroke="#17221F" stroke-width="2"/></g><text x="511" y="-25" font-size="24" font-weight="650" fill="#EFF8F4" text-anchor="middle">截稿</text><g transform="translate(511 0)"><circle r="17" fill="#7DB3F8"/><path d="M-5 8V-8M-5 -7C-1 -10 2 -4 7 -7V1C2 4 -1 -2 -5 1" fill="none" stroke="#10251E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text x="34" y="257" font-size="24" font-weight="400" fill="#BDD0C9" text-anchor="start">摘要和全文分别倒计时。</text>
+<text x="34" y="291" font-size="24" font-weight="400" fill="#BDD0C9" text-anchor="start">补充材料提前 1 天提醒。</text>
+    </g>
+    <g id="billing-cycle" transform="translate(0 505)">
+      <path d="M35 0H565" fill="none" stroke="#334741" stroke-width="1.7"/>
+<g transform="translate(27 24) scale(0.77)"><g id="subscription-art">
+  <ellipse cx="71" cy="122" rx="56" ry="7" fill="#553106" opacity=".08"/>
+  <g transform="rotate(-14 70 65)">
+    <rect x="11" y="16" width="107" height="75" rx="13" fill="url(#ribbon)"/>
+    <path d="M11 32H118V46H11Z" fill="#F8C373"/>
+    <path d="M22 59H54" stroke="#FFEAC8" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(6 75 76)">
+    <rect x="16" y="40" width="114" height="78" rx="15" fill="#A75F1E"/>
+    <rect x="16" y="37" width="114" height="78" rx="15" fill="url(#card)" stroke="#D89438" stroke-width=".9"/>
+    <rect x="17" y="38" width="112" height="76" rx="14" fill="none" stroke="#FFE9BD" stroke-width="1.7" opacity=".6"/>
+    <path d="M129 54Q90 68 71 115H113Q129 115 129 99Z" fill="#FFF8CB" opacity=".22"/>
+    <rect x="30" y="55" width="27" height="21" rx="5" fill="url(#coin)" stroke="#D69A40" stroke-width="1.35"/>
+    <path d="M39 55V76M48 55V76M30 62H39M30 69H39M48 62H57M48 69H57" fill="none" stroke="#BD7A2A" stroke-width="1.05"/>
+    <path d="M31 94H41M49 94H59M67 94H77" stroke="#834111" stroke-linecap="round" stroke-width="4"/>
+    <path d="M104 51Q114 59 104 67M99 54Q105 59 99 64M94 57Q96 59 94 61" stroke="#984E19" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(107 101)">
+    <circle r="26" fill="#95500F" opacity=".2" cy="2"/>
+    <circle r="24" fill="#8E4815" stroke="#FFF5E6" stroke-width="3.4"/>
+    <path d="M-10 0L-3 7L11 -8" stroke="#FFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</g></g>
+<text x="153" y="70" font-size="33" font-weight="650" fill="#EFF8F4" text-anchor="start">订阅到期</text>
+<text x="153" y="111" font-size="22" font-weight="420" fill="#BDD0C9" text-anchor="start">填写订阅的到期时间和续费周期。</text>
+<g id="billing-cycle-timing" transform="translate(0 202)">
+    <path d="M88 0h423" stroke="#F8BD75" stroke-width="2.5" stroke-opacity=".57"/><path d="M116.8 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M131.2 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M145.6 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M160 -7v14" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M174.4 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M188.8 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M203.2 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M260 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M274 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M288 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M302 -7v14" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M316 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M330 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M344 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M399.8 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M413.7 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M427.6 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M441.5 -7v14" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M455.4 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M469.3 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M483.2 -4v8" stroke="#F8BD75" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/>
+<text x="88" y="-25" font-size="24" font-weight="600" fill="#FFD091" text-anchor="middle">提前 1 天</text><g transform="translate(88 0)"><circle r="14" fill="#F8BD75" fill-opacity=".16"/><circle r="8" fill="#F8BD75" stroke="#17221F" stroke-width="2"/></g><text x="232" y="-25" font-size="24" font-weight="600" fill="#FFD091" text-anchor="middle">1 小时</text><g transform="translate(232 0)"><circle r="14" fill="#F8BD75" fill-opacity=".16"/><circle r="8" fill="#F8BD75" stroke="#17221F" stroke-width="2"/></g><text x="372" y="-25" font-size="24" font-weight="600" fill="#FFD091" text-anchor="middle">15 分钟</text><circle cx="372" r="8.4" fill="#17221F" stroke="#F8BD75" stroke-width="3.2"/><text x="511" y="-25" font-size="24" font-weight="650" fill="#EFF8F4" text-anchor="middle">到期</text><g transform="translate(511 0)"><circle r="17" fill="#F8BD75"/><path d="M-5 8V-8M-5 -7C-1 -10 2 -4 7 -7V1C2 4 -1 -2 -5 1" fill="none" stroke="#10251E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text x="34" y="257" font-size="24" font-weight="400" fill="#BDD0C9" text-anchor="start">确认续费后，按原账期顺延。</text>
+    </g>
+    <g id="extra-quota-resets" transform="translate(0 828)">
+      <path d="M35 0H565" fill="none" stroke="#334741" stroke-width="1.7"/>
+<g transform="translate(27 24) scale(0.77)"><g id="quota-art">
+  <ellipse cx="70" cy="126" rx="48" ry="6.5" fill="#174934" opacity=".08"/>
+  <circle cx="70" cy="70" r="49" fill="#75B99F"/>
+  <circle cx="70" cy="67" r="49" fill="url(#dial)" stroke="#B0D2C5" stroke-width="1.4"/>
+  <circle cx="70" cy="67" r="45" fill="none" stroke="#FFF" stroke-width="2" opacity=".9"/>
+  <circle cx="70" cy="67" r="35" fill="url(#green)"/>
+  <path d="M70 40C74 58 78 63 96 67C78 71 74 76 70 94C66 76 62 71 44 67C62 63 66 58 70 40Z" fill="#FFFFFF"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 62A57 57 0 0 1 115 32" fill="none" stroke="url(#leaf)" stroke-width="9"/>
+    <path d="M113 12L118 35L95 35" fill="none" stroke="#208961" stroke-width="9"/>
+    <path d="M127 72A57 57 0 0 1 25 102" fill="none" stroke="url(#leaf)" stroke-width="9"/>
+    <path d="M27 122L22 99L45 99" fill="none" stroke="#209066" stroke-width="9"/>
+  </g>
+</g></g>
+<text x="153" y="70" font-size="33" font-weight="650" fill="#EFF8F4" text-anchor="start">AI 额度重置</text>
+<text x="153" y="111" font-size="22" font-weight="420" fill="#BDD0C9" text-anchor="start">Codex、Antigravity 和 Claude</text>
+<g id="extra-quota-resets-timing" transform="translate(0 202)">
+    <path d="M88 0h405" stroke="#60D3A4" stroke-width="2.5" stroke-opacity=".57"/><path d="M127.8 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M147.7 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M167.6 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M187.5 -7v14" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M207.4 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M227.3 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M247.2 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M328.2 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M348.8 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M369.4 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M390 -7v14" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M410.6 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M431.2 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/><path d="M451.8 -4v8" stroke="#60D3A4" stroke-opacity=".46" stroke-width="1.45" stroke-linecap="round"/>
+<text x="88" y="-25" font-size="24" font-weight="600" fill="#79E0B7" text-anchor="middle">收到预告</text><g transform="translate(88 0)"><circle r="14" fill="#60D3A4" fill-opacity=".16"/><circle r="8" fill="#60D3A4" stroke="#17221F" stroke-width="2"/></g><text x="287" y="-25" font-size="24" font-weight="600" fill="#79E0B7" text-anchor="middle">提前 30 分钟</text><g transform="translate(287 0)"><circle r="14" fill="#60D3A4" fill-opacity=".16"/><circle r="8" fill="#60D3A4" stroke="#17221F" stroke-width="2"/></g><text x="493" y="-25" font-size="24" font-weight="650" fill="#EFF8F4" text-anchor="middle">额外重置</text><g transform="translate(493 0)"><circle r="17" fill="#60D3A4"/><path d="M-5 8V-8M-5 -7C-1 -10 2 -4 7 -7V1C2 4 -1 -2 -5 1" fill="none" stroke="#10251E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text x="34" y="257" font-size="24" font-weight="400" fill="#BDD0C9" text-anchor="start">时间明确时，重置前 30 分钟再提醒一次。</text>
+<text x="34" y="291" font-size="24" font-weight="400" fill="#BDD0C9" text-anchor="start">若无预告，当天确认重置后提醒。</text>
+    </g>
+    <g id="personal-reminders" transform="translate(0 1151)">
+      <rect width="600" height="115" fill="#203B32"/>
+      <g transform="translate(53 56) scale(1.03)"><g stroke="#79E0B7" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-14 8C-14 5 -10 4 -10 -3A10 10 0 0 1 10 -3C10 4 14 5 14 8Z"/><path d="M-4 13Q0 19 4 13M0 -16V-13"/>
+      </g></g>
+      <text x="88" y="48" font-size="24" font-weight="530" fill="#C4EBD8" text-anchor="start">个人账号的自然重置可单独设置，</text>
+      <text x="88" y="82" font-size="24" font-weight="530" fill="#C4EBD8" text-anchor="start">提前 30 分钟提醒一次。</text>
+    </g>
+  </g>
+</svg>
