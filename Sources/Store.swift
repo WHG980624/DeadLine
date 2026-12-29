@@ -187,7 +187,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser

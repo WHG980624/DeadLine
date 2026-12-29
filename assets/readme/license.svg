@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="28" viewBox="0 0 176 28" role="img" aria-label="License · No Claude">
-  <title>DeadLine License 1.0 (No Claude)</title>
-  <path fill="#545454" d="M0 0h76v28H0z"/>
-  <path fill="#b91c1c" d="M76 0h100v28H76z"/>
-  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="10" letter-spacing="1.35">
-    <text x="38" y="18">LICENSE</text>
-    <text x="126" y="18" font-weight="700">NO CLAUDE</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="26" viewBox="0 0 148 26" role="img" aria-labelledby="title description">
+  <title id="title">DeadLine License 1.0 · No Claude</title>
+  <desc id="description">Read the project license. Public Claude reset reminders remain available.</desc>
+  <rect width="148" height="26" rx="7" fill="#3E4746"/>
+  <path d="M62 0h79a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7H62Z" fill="#AC3039"/>
+  <g fill="#FFF" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Helvetica Neue,Arial,sans-serif" font-weight="600" text-anchor="middle" font-size="10.5" letter-spacing=".45">
+    <text x="31" y="17">LICENSE</text>
+    <text x="105" y="17">NO CLAUDE</text>
   </g>
 </svg>
