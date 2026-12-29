@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 enum SelfTests {
   static func run() throws {
@@ -35,6 +36,15 @@ enum SelfTests {
     try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
     try testV110Features(check)
+    let icons: [(QuotaFeed, String)] = [(.codex, "ChatGPT"), (.agyStatus, "Antigravity"), (.claude, "Claude")]
+    for (feed, name) in icons {
+      guard let file = feed.iconURL(), file.lastPathComponent == name + ".png",
+            let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        throw AppError.invalid("缺少或损坏的平台图标 \(name)")
+      }
+      try check(image.width == 512 && image.height == 512, "\(feed.name) 内置图标 \(name) 512 × 512")
+    }
     try QuotaFeedTests.run(check)
     try testQuotaReminders(check)
   }

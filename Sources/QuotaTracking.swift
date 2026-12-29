@@ -12,6 +12,16 @@ enum QuotaFeed: String, CaseIterable {
     case .claude: return "Claude"
     }
   }
+  var iconResource: String {
+    switch self {
+    case .codex: return "ChatGPT"
+    case .agyStatus: return "Antigravity"
+    case .claude: return "Claude"
+    }
+  }
+  func iconURL(in bundle: Bundle = .main) -> URL? {
+    bundle.url(forResource: iconResource, withExtension: "png", subdirectory: "QuotaIcons")
+  }
   var creditURL: URL {
     switch self {
     case .codex: return URL(string: "https://codex-resets.com")!

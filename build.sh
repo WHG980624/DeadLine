@@ -24,6 +24,10 @@ else
 fi
 cp "$root/Info.plist" "$app/Contents/Info.plist"
 cp "$root/Resources/DeadLine.icns" "$root/Resources/conferences.json" "$app/Contents/Resources/"
+mkdir -p "$app/Contents/Resources/QuotaIcons"
+for name in ChatGPT Antigravity Claude; do
+  cp "$root/Resources/QuotaIcons/$name.png" "$app/Contents/Resources/QuotaIcons/"
+done
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 "$app/Contents/MacOS/DeadLine" --self-test

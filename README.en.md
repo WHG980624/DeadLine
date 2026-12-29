@@ -84,9 +84,9 @@ DeadLine checks the public trackers below about every **15 minutes** while you u
 
 <table width="100%">
   <tr>
-    <td width="290" align="center"><a href="https://codex-resets.com"><img src="assets/readme/codex.png" width="32" alt="Codex Resets · ChatGPT"><br><strong>Codex</strong></a></td>
-    <td width="420" align="center"><a href="https://agyreset.com"><img src="assets/readme/antigravity.png" width="32" alt="AGY Reset"><br><strong>Antigravity</strong></a></td>
-    <td width="290" align="center"><a href="https://claude-resets.com"><img src="assets/readme/claude.png" width="32" alt="Claude Resets"><br><strong>Claude</strong></a></td>
+    <td width="290" align="center"><a href="https://codex-resets.com"><img src="Resources/QuotaIcons/ChatGPT.png" width="32" alt="Codex Resets · ChatGPT"><br><strong>Codex</strong></a></td>
+    <td width="420" align="center"><a href="https://agyreset.com"><img src="Resources/QuotaIcons/Antigravity.png" width="32" alt="AGY Reset"><br><strong>Antigravity</strong></a></td>
+    <td width="290" align="center"><a href="https://claude-resets.com"><img src="Resources/QuotaIcons/Claude.png" width="32" alt="Claude Resets"><br><strong>Claude</strong></a></td>
   </tr>
 </table>
 

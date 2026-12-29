@@ -269,38 +269,18 @@ struct NaturalResetSettings: View {
 private struct QuotaIcon: View {
   let platform: QuotaFeed
 
-  // Use the icon on this Mac. No icons are bundled or fetched.
-  private static let icons: [QuotaFeed: NSImage] = {
-    let workspace = NSWorkspace.shared
-    let ids: [QuotaFeed: [String]] = [
-      .codex: ["com.openai.chat", "com.openai.codex"],
-      .agyStatus: ["com.google.antigravity"],
-      .claude: ["com.anthropic.claudefordesktop"]
-    ]
-    return ids.compactMapValues { candidates in
-      for id in candidates {
-        if let url = workspace.urlForApplication(withBundleIdentifier: id) {
-          return workspace.icon(forFile: url.path)
-        }
-      }
-      return nil
-    }
-  }()
-
-  private var symbol: String {
-    switch platform {
-    case .codex: return "terminal"
-    case .agyStatus: return "paperplane"
-    case .claude: return "sparkle"
-    }
-  }
+  // Use the same artwork on every Mac, independent of installed clients.
+  private static let icons = Dictionary(uniqueKeysWithValues: QuotaFeed.allCases.compactMap { feed -> (QuotaFeed, NSImage)? in
+    guard let url = feed.iconURL(), let icon = NSImage(contentsOf: url) else { return nil }
+    return (feed, icon)
+  })
 
   var body: some View {
     Group {
       if let icon = Self.icons[platform] {
         Image(nsImage: icon).resizable().interpolation(.high)
       } else {
-        Image(systemName: symbol)
+        Image(systemName: "arrow.triangle.2.circlepath")
           .font(.system(size: 14, weight: .medium))
           .foregroundStyle(.secondary)
           .frame(width: 28, height: 28)
