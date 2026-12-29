@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="28" viewBox="0 0 176 28" role="img" aria-label="License · No Claude">
+  <title>DeadLine License 1.0 (No Claude)</title>
+  <path fill="#545454" d="M0 0h76v28H0z"/>
+  <path fill="#b91c1c" d="M76 0h100v28H76z"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="10" letter-spacing="1.35">
+    <text x="38" y="18">LICENSE</text>
+    <text x="126" y="18" font-weight="700">NO CLAUDE</text>
+  </g>
+</svg>

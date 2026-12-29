@@ -3,6 +3,10 @@
 <h1 align="center">DeadLine</h1>
 
 <p align="center">
+  <a href="LICENSE"><img src="assets/readme/license.svg" alt="DeadLine License 1.0 (No Claude)" height="28"></a>
+</p>
+
+<p align="center">
   <strong>会议截稿与订阅续费，放在 Mac 菜单栏手边。</strong><br>
   分阶段查看投稿倒计时、自动同步 CCFDDL 公开日程，<br>
   订阅到期后直接在卡片上确认续费。零依赖原生 Swift 应用。
@@ -14,8 +18,7 @@
   <a href="#订阅与续费管理">订阅续费</a> ·
   <a href="#亮屏智能提醒">智能提醒</a> ·
   <a href="#下载与安装">安装说明</a> ·
-  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a>
 </p>
 
 <p align="center">
@@ -162,4 +165,4 @@ build/DeadLine.app/Contents/MacOS/DeadLine --self-test
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 HaiGuang Wang。欢迎使用、修改和贡献。
+[DeadLine License 1.0 (No Claude)](LICENSE) © 2026 HaiGuang Wang。欢迎使用、修改和贡献。

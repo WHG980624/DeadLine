@@ -3,6 +3,10 @@
 <h1 align="center">DeadLine</h1>
 
 <p align="center">
+  <a href="LICENSE"><img src="assets/readme/license.svg" alt="DeadLine License 1.0 (No Claude)" height="28"></a>
+</p>
+
+<p align="center">
   <strong>Conference deadlines and subscription renewals, right in your Mac menu bar.</strong><br>
   Track every submission stage in local time, sync public CCFDDL dates automatically,<br>
   and confirm renewals once they're due. Lightweight native Swift app with zero dependencies.
@@ -14,8 +18,7 @@
   <a href="#subscription-renewals">Subscriptions</a> ·
   <a href="#smart-reminders">Reminders</a> ·
   <a href="#download--install">Install</a> ·
-  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="https://github.com/WHG980624/DeadLine/releases">Releases</a>
 </p>
 
 <p align="center">
@@ -162,4 +165,4 @@ Conference deadline synchronization is powered by the open-source [CCFDDL (`ccfd
 
 ## License
 
-[MIT](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
+[DeadLine License 1.0 (No Claude)](LICENSE) © 2026 HaiGuang Wang. Contributions welcome.
