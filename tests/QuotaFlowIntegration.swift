@@ -27,6 +27,7 @@ private func stale(_ snapshot: QuotaSnapshot) -> QuotaSnapshot { var s = snapsho
 private func seed(_ root: URL) throws {
   try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
   var d = ReminderData(catalog: .init(version: 1, verifiedOn: "2026-12-06", rankingSource: "fixture", conferences: []), subscriptions: [])
+  d.selectQuotaFeeds(Set(QuotaFeed.allCases))
   d.language = .en; d.timeZonePreference = .beijing; d.reminderLedger = ReminderLedger()
   d.conferenceEnabled = false; d.subscriptionEnabled = false; d.quotaNotificationsEnabled = true
   try d.validate()
@@ -67,6 +68,29 @@ private actor Requests {
     return reply
   }
   return await requests.counts
+}
+
+@MainActor private func optIn(_ parent: URL) async throws {
+  let root = parent.appendingPathComponent("blank")
+  let store = ReminderStore(root: root)
+  let replies = batch(t, codex: [plan("one", due: 600)], claude: [plan("two", due: 600)])
+  try equal(store.blocked, false, "clean store")
+  try equal(await fetch(store, replies), [:], "fresh install makes no provider requests")
+  try equal(await fetch(store, replies, force: true), [:], "manual refresh cannot subscribe")
+  try equal(candidates(store, t), [], "no default reminders")
+  store.data.selectQuotaFeeds([.codex])
+  try equal(await fetch(store, replies), [.codex: 1], "only Codex selected")
+  store.data.selectQuotaFeeds([.codex, .claude])
+  try equal(await fetch(store, replies), [.claude: 1], "new selection bypasses other providers’ throttles")
+  store.data.setNaturalReset(t.addingTimeInterval(900), for: .claude, now: t)
+  store.data.selectQuotaFeeds([.codex])
+  try equal(store.data.naturalResetDates, nil, "removing a platform cancels its personal reminder")
+  try equal(candidates(store, t).map(\.id).allSatisfy { $0.contains(".codex.") }, true, "no alerts for removed platforms")
+  store.data.selectQuotaFeeds([])
+  try JSONCodec.encoder.encode(store.data).write(to: store.file, options: .atomic)
+  let restored = try openStore(root)
+  try equal(restored.quotaCache.isEmpty, true, "no display of unselected cached providers")
+  try equal(await fetch(restored, replies, force: true), [:], "empty selection survives restart")
 }
 
 @MainActor private func partialFailure(_ root: URL) async throws {
@@ -293,6 +317,7 @@ private actor Latch {
 @main private enum QuotaFlowIntegration {
   @MainActor static func main() async {
     let cases: [(String, @MainActor (URL) async throws -> Void)] = [
+      ("fresh install and per-platform opt-in", optIn),
       ("personal reminders, offline delivery and expiry", personalReminders),
       ("unscheduled extra resets and local midnight", unscheduledReset),
       ("Claude history, revalidation, and one-time notification", claudeAnnouncements),

@@ -23,7 +23,9 @@ else
   xcrun swiftc -target "$(uname -m)-apple-macosx${min_macos}" -O -parse-as-library -swift-version 5 "$root"/Sources/*.swift -o "$app/Contents/MacOS/DeadLine"
 fi
 cp "$root/Info.plist" "$app/Contents/Info.plist"
-cp "$root/Resources/DeadLine.icns" "$root/Resources/conferences.json" "$app/Contents/Resources/"
+cp "$root/Resources/DeadLine.icns" "$app/Contents/Resources/"
+# Older build directories may still contain the retired sample catalog.
+rm -f "$app/Contents/Resources/conferences.json"
 mkdir -p "$app/Contents/Resources/QuotaIcons"
 for name in ChatGPT Antigravity Claude; do
   cp "$root/Resources/QuotaIcons/$name.png" "$app/Contents/Resources/QuotaIcons/"

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>&nbsp;
-  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>
+  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.1"></a>
 </p>
 
 <p align="center">
@@ -73,7 +73,7 @@
   </picture>
 </p>
 
-DeadLine 追踪 Codex、Antigravity 和 Claude 在常规周期之外的额外重置。使用 Mac 期间，约每 15 分钟检查一次公开消息。
+在「额度重置」点「＋」选择平台。DeadLine 只检查已选平台的公开重置公告，使用 Mac 期间约每 15 分钟更新一次。
 
 <table width="100%">
   <tr>
@@ -112,7 +112,9 @@ Mac 锁屏或休眠时暂停通知。解锁后，同一事项只补发最近一�
 
 ## 开始使用
 
-[下载 DeadLine v1.0.0](https://github.com/WHG980624/DeadLine/releases/latest) · macOS 15 或更高版本 · 支持 Apple 芯片和 Intel 芯片
+首次打开时，会议、订阅和额度重置列表都为空。点击菜单栏的沙漏，在相应分类里点「＋」添加。图中内容仅作演示。
+
+[下载 DeadLine v1.0.1](https://github.com/WHG980624/DeadLine/releases/latest) · macOS 15 或更高版本 · 支持 Apple 芯片和 Intel 芯片
 
 [安装说明](GUIDE.md#初次使用) · [使用指南](GUIDE.md) · [导出日历与备份](GUIDE.md#隐私与备份) · [从源码构建](GUIDE.md#从源码构建)
 

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>&nbsp;
-  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>
+  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.1"></a>
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@ Select **Renewed** to advance the due date by one billing cycle. Confirming late
   </picture>
 </p>
 
-DeadLine checks the public trackers below about every **15 minutes** while you use your Mac. You’ll get an alert when a service announces or confirms an off-cycle reset.
+Select **+** in **Quota Resets** to choose which services to follow. DeadLine checks only those services, about every **15 minutes** while your Mac is in use. You’ll get an alert when a service announces or confirms an off-cycle reset.
 
 <table width="100%">
   <tr>
@@ -119,9 +119,9 @@ DeadLine pauses notifications while your Mac is locked or asleep. When you retur
 
 ## Quick start
 
-**[Download DeadLine v1.0.0 for Mac](https://github.com/WHG980624/DeadLine/releases/latest)** · macOS 15 or later · Universal build for Apple silicon and Intel Macs
+**[Download DeadLine v1.0.1 for Mac](https://github.com/WHG980624/DeadLine/releases/latest)** · macOS 15 or later · Universal build for Apple silicon and Intel Macs
 
-Open the disk image, drag **DeadLine** to **Applications**, and allow notifications on first launch. Click the hourglass in the menu bar to follow a conference or add a subscription.
+Open the disk image, drag **DeadLine** to **Applications**, and allow notifications on first launch. All three lists start empty. Click the hourglass in the menu bar, open a tab, then select **+** to add a conference, subscription or quota provider.
 
 [Installation notes](GUIDE.en.md#installation) · [User guide](GUIDE.en.md) · [Calendar export and backups](GUIDE.en.md#calendar-export-and-backups) · [Build from source](GUIDE.en.md#build-from-source)
 

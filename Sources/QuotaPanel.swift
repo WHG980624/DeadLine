@@ -150,14 +150,18 @@ struct QuotaRefreshControl: View {
     let title = L10n.text("刷新额度重置信息", "Refresh quota resets", lang: store.lang)
     let text = updateText
     HStack(spacing: Palette.Spacing.s) {
-      Text(text)
-        .multilineTextAlignment(.trailing)
-        .frame(minWidth: 80, alignment: .trailing)
-        .fixedSize(horizontal: false, vertical: true)
+      if !store.quotaLoading, let updated = store.quotaCache.values.map(\.checkedAt).max() {
+        let stamp = QuotaDisplay.syncClock(updated, now: store.now, lang: store.lang, zone: store.displayTimeZone, locale: store.displayLocale)
+        ViewThatFits(in: .horizontal) {
+          Text(stamp).fixedSize()
+          Color.clear.frame(width: 0, height: 0)
+        }
         .font(Palette.RowFont.caption)
         .monospacedDigit()
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
+        .help(text)
+      }
       CircleIconButton(symbol: "arrow.clockwise", title: title) {
         Task { await store.refreshQuotaFeeds(force: true) }
       }
@@ -192,7 +196,7 @@ struct NaturalResetSettings: View {
   var body: some View {
     let enabled = store.data.quotaNotificationsEnabled != false
     let zone = store.tzPref.footerLabel(in: store.lang)
-    let count = QuotaFeed.allCases.compactMap(saved).count
+    let count = store.data.selectedQuotaFeeds.compactMap(saved).count
     DisclosureGroup {
       VStack(alignment: .leading, spacing: Palette.Spacing.m) {
         Text(t("按\(zone)填写账号显示的下次刷新时间。仅提前 30 分钟提醒一次，不计入额外重置记录。",
@@ -201,7 +205,7 @@ struct NaturalResetSettings: View {
         if !enabled {
           Text(t("重置通知已关闭。", "Reset notifications are off.")).foregroundStyle(.secondary)
         }
-        ForEach(QuotaFeed.allCases, id: \.rawValue) { feed in
+        ForEach(store.data.selectedQuotaFeeds, id: \.rawValue) { feed in
           let due = saved(feed)
           Divider().opacity(0.45)
           Button {
@@ -292,6 +296,77 @@ private struct QuotaIcon: View {
   }
 }
 
+struct QuotaPlatformPicker: View {
+  let store: ReminderStore
+  let close: () -> Void
+  @State private var chosen: Set<QuotaFeed>
+
+  init(store: ReminderStore, close: @escaping () -> Void) {
+    self.store = store
+    self.close = close
+    _chosen = State(initialValue: Set(store.data.selectedQuotaFeeds))
+  }
+
+  private func t(_ zh: String, _ en: String) -> String {
+    L10n.text(zh, en, lang: store.lang)
+  }
+
+  private var removesPersonalReminder: Bool {
+    store.data.selectedQuotaFeeds.contains {
+      !chosen.contains($0) && (store.data.naturalResetDates?[$0.rawValue] ?? .distantPast) > store.now
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Text(t("选择平台", "Choose platforms"))
+          .font(.system(size: 13, weight: .semibold))
+        Spacer()
+        Button(t("取消", "Cancel"), action: close).buttonStyle(QuietButton())
+        Button(t("完成", "Done")) {
+          guard store.update({ $0.selectQuotaFeeds(chosen) }) else { return }
+          close()
+          if !chosen.isEmpty { Task { await store.refreshQuotaFeeds() } }
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.small)
+        .disabled(store.blocked)
+      }
+      .padding(.horizontal, 2)
+      VStack(spacing: 0) {
+        ForEach(QuotaFeed.allCases, id: \.rawValue) { feed in
+          Toggle(isOn: Binding(
+            get: { chosen.contains(feed) },
+            set: { on in
+              if on { chosen.insert(feed) } else { chosen.remove(feed) }
+            }
+          )) {
+            HStack(spacing: 8) {
+              QuotaIcon(platform: feed)
+              Text(feed.name).font(.system(size: 13, weight: .medium))
+              Spacer(minLength: 4)
+            }
+          }
+          .toggleStyle(.switch)
+          .controlSize(.small)
+          .padding(.vertical, 7)
+          if feed != QuotaFeed.allCases.last { Divider().opacity(0.48).padding(.leading, 42) }
+        }
+      }
+      .padding(.horizontal, 12)
+      .cardSurface()
+      Text(removesPersonalReminder
+        ? t("移除平台也会取消它的自然重置提醒。", "Removing a platform also cancels its personal reset reminder.")
+        : t("只检查所选平台的公开重置公告。", "Only selected platforms are checked for reset announcements."))
+        .font(Palette.RowFont.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 3)
+    }
+  }
+}
+
 struct QuotaPanel: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorSchemeContrast) private var contrast
@@ -329,7 +404,7 @@ struct QuotaPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Palette.Spacing.l) {
-      ForEach(QuotaFeed.allCases, id: \.rawValue) { platform in
+      ForEach(store.data.selectedQuotaFeeds, id: \.rawValue) { platform in
         platformCard(platform)
       }
     }

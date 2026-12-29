@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 
 enum SelfTests {
-  static func run() throws {
+  @MainActor static func run() throws {
     func date(_ raw:String)->Date {Shixu.parseDate(raw)!}
     func check(_ condition:Bool,_ message:String) throws {if !condition {throw AppError.invalid(message)};print("PASS \(message)")}
     var s=Subscription();s.name="Cycle test";s.timeZone="Asia/Shanghai";s.nextRenewal=date("2027-01-31T14:35:00+08:00")
@@ -32,6 +32,7 @@ enum SelfTests {
     d.subscriptions=[s];try check(ReminderPlanner.ready(d,now:date("2026-12-12T00:00:00+08:00"),awake:true).isEmpty,"未经续费确认不创建未来账期提醒")
     let roundtrip=try JSONCodec.decoder.decode(ReminderData.self,from:JSONCodec.encoder.encode(d));try roundtrip.validate()
     try check(roundtrip.subscriptions==d.subscriptions && roundtrip.muted==d.muted,"数据存储往返一致")
+    try testFirstLaunch(check, conference: c, subscription: s)
     try testCCFDDL(check)
     try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
@@ -47,6 +48,36 @@ enum SelfTests {
     }
     try QuotaFeedTests.run(check)
     try testQuotaReminders(check)
+  }
+
+  @MainActor private static func testFirstLaunch(_ check: (Bool, String) throws -> Void,
+                                                conference: Shixu.Conference, subscription: Subscription) throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DeadLine-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let clean = ReminderStore(root: dir)
+    try check(!clean.blocked && clean.data.catalog.conferences.isEmpty && clean.data.subscriptions.isEmpty,
+              "首次启动没有预置会议或订阅")
+    try check(clean.data.selectedQuotaFeeds.isEmpty && clean.data.naturalResetDates == nil && clean.quotaCache.isEmpty,
+              "首次启动不关注任何额度平台，也没有个人提醒")
+    try check(Bundle.main.url(forResource: "conferences", withExtension: "json") == nil,
+              "应用包不包含示例会议")
+    var old = clean.data
+    old.quotaFeedIDs = nil
+    old.catalog.conferences = [conference]
+    old.subscriptions = [subscription]
+    let due = Date(timeIntervalSince1970: 2_000_000_000)
+    old.naturalResetDates = [QuotaFeed.claude.rawValue: due]
+    try JSONCodec.encoder.encode(old).write(to: clean.file, options: .atomic)
+    let migrated = ReminderStore(root: dir)
+    try check(!migrated.blocked && migrated.data.subscriptions == [subscription] &&
+              migrated.data.catalog.conferences == [conference] && migrated.data.selectedQuotaFeeds == [.claude] &&
+              migrated.data.naturalResetDates?[QuotaFeed.claude.rawValue] == due,
+              "升级保留会议、订阅和个人重置提醒，不会自动关注其他平台")
+    var removed = migrated.data
+    removed.selectQuotaFeeds([])
+    let restored = try ReminderStore.decodeAndValidateBackup(from: JSONCodec.encoder.encode(removed))
+    try check(restored.selectedQuotaFeeds.isEmpty && restored.naturalResetDates == nil,
+              "全部移除后恢复备份仍为空，不会重新启用提醒")
   }
 
   private static func testQuotaReminders(_ check: (Bool, String) throws -> Void) throws {

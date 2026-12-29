@@ -19,6 +19,19 @@ struct ReminderData: Codable {
   var reminderDays = ReminderPlanner.paperDays
   var subscriptionLeadMinutes: [Int]?
   var quotaNotificationsEnabled: Bool?
+  // Older backups have no selection. Only explicit personal reminders imply a choice.
+  var quotaFeedIDs: Set<String>? = []
+  var selectedQuotaFeeds: [QuotaFeed] {
+    QuotaFeed.allCases.filter { feed in
+      quotaFeedIDs?.contains(feed.rawValue) ?? (naturalResetDates?[feed.rawValue] != nil)
+    }
+  }
+  mutating func selectQuotaFeeds(_ feeds: Set<QuotaFeed>) {
+    let ids = Set(feeds.map(\.rawValue))
+    quotaFeedIDs = ids
+    naturalResetDates = naturalResetDates?.filter { ids.contains($0.key) }
+    if naturalResetDates?.isEmpty == true { naturalResetDates = nil }
+  }
   var naturalResetDates: [String: Date]?
   var muted: Set<String> = []
   var migratedAt: Date?
@@ -33,6 +46,7 @@ struct ReminderData: Codable {
     subscriptionLeadMinutes ?? ReminderPlanner.defaultSubscriptionLeadMinutes
   }
   mutating func setNaturalReset(_ date: Date?, for feed: QuotaFeed, now: Date) {
+    guard date == nil || selectedQuotaFeeds.contains(feed) else { return }
     var dates = (naturalResetDates ?? [:]).filter { $0.value > now }
     dates[feed.rawValue] = date.flatMap { $0 > now ? $0 : nil }
     naturalResetDates = dates.isEmpty ? nil : dates
@@ -75,7 +89,7 @@ struct ReminderData: Codable {
   private var quotaFresh = Set<QuotaFeed>()
   private var quotaEpoch: UInt = 0
   private var quotaRetryAt: [String: Date] = [:]
-  private var quotaLastAttempt: Date?
+  private var quotaLastAttempt: [QuotaFeed: Date] = [:]
   var data: ReminderData
   var error: String?
   var blocked = false
@@ -125,15 +139,15 @@ struct ReminderData: Codable {
       if FileManager.default.fileExists(atPath: file.path) {
         data = try JSONCodec.decoder.decode(ReminderData.self, from: Data(contentsOf: file))
       } else {
-        guard let seed = Bundle.main.url(forResource: "conferences", withExtension: "json") else { throw AppError.invalid("没有找到会议资料") }
-        data.catalog = try JSONDecoder().decode(Shixu.Catalog.self, from: Data(contentsOf: seed))
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
       }
       try data.validate()
-      if data.reminderLedger == nil {
+      if data.reminderLedger == nil || data.quotaFeedIDs == nil {
+        if data.quotaFeedIDs == nil { data.selectQuotaFeeds(Set(data.selectedQuotaFeeds)) }
         data.adoptAwakeReminders()
         try JSONCodec.encoder.encode(data).write(to: file, options: .atomic)
       }
+      pruneQuotaState()
     } catch {
       blocked = true
       let prefix = AppLanguage.system.resolved.isChinese
@@ -146,7 +160,17 @@ struct ReminderData: Codable {
     try draft.validate()
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     try JSONCodec.encoder.encode(draft).write(to: file, options: .atomic)
-    data = draft; now = Date(); onChange?()
+    let previousFeeds = Set(data.selectedQuotaFeeds)
+    data = draft
+    now = Date()
+    if previousFeeds != Set(draft.selectedQuotaFeeds) {
+      // Ignore late responses if the user removes a provider during refresh.
+      quotaEpoch &+= 1
+      if quotaLoading { quotaLastAttempt.removeAll() }
+      pruneQuotaState()
+      try? JSONCodec.encoder.encode(quotaCache).write(to: quotaFile, options: .atomic)
+    }
+    onChange?()
   }
   @discardableResult
   func update(_ change: (inout ReminderData) throws -> Void) -> Bool {
@@ -171,6 +195,7 @@ struct ReminderData: Codable {
     do {
       var normalized = imported
       normalized.adoptAwakeReminders()
+      normalized.selectQuotaFeeds(Set(normalized.selectedQuotaFeeds))
       try commit(normalized)
       blocked = false
       error = nil
@@ -187,7 +212,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser
@@ -319,7 +344,7 @@ struct ReminderData: Codable {
     }
   }
   func refreshConferenceFeed(force: Bool = false) async {
-    guard !blocked, !ccfddlSyncing else { return }
+    guard !blocked, !ccfddlSyncing, force || !data.catalog.conferences.isEmpty else { return }
     let started = Date()
     if !force {
       if let last = data.ccfddlLastSync, (0..<86400).contains(started.timeIntervalSince(last)) { return }
@@ -348,10 +373,19 @@ struct ReminderData: Codable {
       ccfddlFailed = true
     }
   }
+  private func pruneQuotaState() {
+    let selected = Set(data.selectedQuotaFeeds)
+    let ids = Set(selected.map(\.rawValue))
+    quotaCache = quotaCache.filter { ids.contains($0.key) }
+    quotaIssues = quotaIssues.filter { ids.contains($0.key) }
+    quotaFresh.formIntersection(selected)
+    quotaLastAttempt = quotaLastAttempt.filter { selected.contains($0.key) }
+  }
+
   func invalidateQuotaSession() {
     quotaEpoch &+= 1
     quotaFresh.removeAll()
-    quotaLastAttempt = nil
+    quotaLastAttempt.removeAll()
     for key in Array(quotaCache.keys) { quotaCache[key]?.isCurrent = false }
   }
 
@@ -364,15 +398,18 @@ struct ReminderData: Codable {
   }
 
   func refreshQuotaFeeds(force: Bool = false, load: @escaping @Sendable (QuotaFeed) async throws -> QuotaSnapshot = { try await QuotaHTTP.load($0) }) async {
-    guard !blocked, !quotaLoading else { return }
-    let start = Date()
-    if let last = quotaLastAttempt, (0..<(force ? 15 : QuotaTracking.refreshInterval)).contains(start.timeIntervalSince(last)) { return }
+    guard !blocked, !quotaLoading, !data.selectedQuotaFeeds.isEmpty else { return }
     quotaLoading = true
     defer { quotaLoading = false }
     repeat {
       let epoch = quotaEpoch, now = Date()
-      quotaLastAttempt = now
-      let feeds = QuotaFeed.allCases.filter { quotaRetryAt[$0.rawValue].map { $0 <= now } ?? true }
+      let feeds = data.selectedQuotaFeeds.filter { feed in
+        if let retry = quotaRetryAt[feed.rawValue], retry > now { return false }
+        guard let last = quotaLastAttempt[feed] else { return true }
+        return !(0..<(force ? 15 : QuotaTracking.refreshInterval)).contains(now.timeIntervalSince(last))
+      }
+      guard !feeds.isEmpty else { return }
+      for feed in feeds { quotaLastAttempt[feed] = now }
       quotaFresh.subtract(feeds)
       await withTaskGroup(of: (QuotaFeed, Result<QuotaSnapshot, Error>).self) { group in
         for feed in feeds {
@@ -397,7 +434,7 @@ struct ReminderData: Codable {
       }
       // 休眠前发出的请求不能激活唤醒后的旧预告。
       if quotaEpoch != epoch { if canDeliverReminders() { continue }; return }
-      if !feeds.isEmpty { try? JSONCodec.encoder.encode(quotaCache).write(to: quotaFile, options: .atomic) }
+      try? JSONCodec.encoder.encode(quotaCache).write(to: quotaFile, options: .atomic)
       self.now = Date()
       if canDeliverReminders() { await refreshNotifications() }
       return
@@ -405,10 +442,12 @@ struct ReminderData: Codable {
   }
 
   func quotaReminders(at date: Date) -> [ReminderEvent] {
-    guard data.quotaNotificationsEnabled != false else { return [] }
-    return QuotaTracking.reminders(cache: quotaCache, fresh: quotaFresh, ledger: data.reminderLedger,
+    let selected = Set(data.selectedQuotaFeeds)
+    guard data.quotaNotificationsEnabled != false, !selected.isEmpty else { return [] }
+    let ids = Set(selected.map(\.rawValue))
+    return QuotaTracking.reminders(cache: quotaCache, fresh: quotaFresh.intersection(selected), ledger: data.reminderLedger,
                                    now: date, lang: lang, zone: displayTimeZone, awake: canDeliverReminders(),
-                                   naturalResets: data.naturalResetDates ?? [:])
+                                   naturalResets: (data.naturalResetDates ?? [:]).filter { ids.contains($0.key) })
   }
 
   func save(_ subscription: Subscription) {

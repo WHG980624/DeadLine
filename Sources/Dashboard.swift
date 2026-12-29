@@ -280,6 +280,7 @@ struct RootView: View {
   @State private var measuredHeight: CGFloat = 340
   @State private var lastTab = 0
   @State private var directoryFromSettings = false
+  @State private var editingQuotaFeeds = false
   @State private var showConferenceSearch = false
   @State private var conferenceQuery = ""
   @FocusState private var searchFocused: Bool
@@ -354,7 +355,17 @@ struct RootView: View {
             } else if store.section == 1 {
               subscriptions
             } else if store.section == QuotaTracking.section {
-              QuotaPanel(store: store)
+              if editingQuotaFeeds {
+                QuotaPlatformPicker(store: store) { editingQuotaFeeds = false }
+              } else if store.data.selectedQuotaFeeds.isEmpty {
+                EmptySectionCard(
+                  icon: "arrow.triangle.2.circlepath",
+                  title: L10n.text("还没有关注的平台", "No Platforms Yet", lang: store.lang),
+                  subtitle: L10n.text("点击右下角 + 选择要关注的平台", "Click + below to choose a platform", lang: store.lang)
+                )
+              } else {
+                QuotaPanel(store: store)
+              }
             } else {
               settings
             }
@@ -402,12 +413,23 @@ struct RootView: View {
                 .help(quotaAlertsOff ? reminderStatus : store.notificationText)
             }
           }
+          .layoutPriority(1)
 
-          Spacer()
+          Spacer(minLength: 0)
 
           HStack(spacing: 6) {
-            if store.section == QuotaTracking.section {
-              QuotaRefreshControl(store: store)
+            if store.section == QuotaTracking.section && !editingQuotaFeeds {
+              let empty = store.data.selectedQuotaFeeds.isEmpty
+              if !empty { QuotaRefreshControl(store: store) }
+              CircleIconButton(
+                symbol: empty ? "plus" : "slider.horizontal.3",
+                title: empty
+                  ? L10n.text("添加平台", "Add platforms", lang: store.lang)
+                  : L10n.text("管理平台", "Manage platforms", lang: store.lang)
+              ) {
+                editingQuotaFeeds = true
+              }
+              .disabled(store.blocked)
             }
             if store.section == 0 {
               CircleIconButton(
@@ -477,6 +499,7 @@ struct RootView: View {
     .tint(Palette.accent)
     .onChange(of: store.section, initial: true) {
       if isTab { lastTab = store.section }
+      if store.section != QuotaTracking.section { editingQuotaFeeds = false }
     }
     .onGeometryChange(for: CGFloat.self) { p in p.size.height } action: { height in
       if compact, height > 0 {
@@ -736,8 +759,15 @@ struct RootView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Palette.Spacing.xl)
 
-      NaturalResetSettings(store: store)
-        .padding(.top, Palette.Spacing.xs)
+      if store.data.selectedQuotaFeeds.isEmpty {
+        Text(L10n.text("在「额度重置」中点 + 添加平台后，可设置自然重置提醒。", "Add a platform under Resets to set a personal reset reminder.", lang: store.lang))
+          .font(.system(size: 11)).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, Palette.Spacing.xl)
+      } else {
+        NaturalResetSettings(store: store)
+          .padding(.top, Palette.Spacing.xs)
+      }
     }
   }
 

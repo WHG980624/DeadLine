@@ -14,14 +14,14 @@
 ## Installation
 
 1. [Download DeadLine for Mac](https://github.com/WHG980624/DeadLine/releases/latest) and open the disk image. Drag **DeadLine.app** to **Applications**.
-2. Open DeadLine and allow notifications. Click the hourglass in the menu bar to add a conference or subscription.
+2. Open DeadLine and allow notifications. On a fresh install, all three lists start empty. Click the hourglass in the menu bar, open a tab and select **+** to add an item.
 3. Keep DeadLine running to receive reminders. To start it automatically, turn on **Launch at Login** in Settings.
 
 This build uses an ad hoc signature and hasn’t been notarized by Apple. If macOS can’t verify the developer, check the source and SHA-256 checksum on the release page before following [Apple’s instructions](https://support.apple.com/en-us/102445).
 
 If macOS reports that the app is damaged, stop and download a fresh copy from the release page.
 
-**Upgrading from an earlier release?** Version numbering has restarted at 1.0.0. Quit DeadLine and replace the copy in Applications manually. The old version won’t prompt you to update.
+**Upgrading from a build released before the version reset?** Quit DeadLine and replace the app in Applications manually if your installed copy has a higher version number.
 
 ## Conference deadlines
 
@@ -64,6 +64,10 @@ Totals are shown separately for `CNY`, `USD`, `HKD`, `EUR`, `GBP`, and `JPY`. De
 Only active subscriptions trigger reminders. Marking a subscription as paused, canceled, or expired changes only your local record.
 
 ## AI quota resets
+
+In **Quota Resets**, click **+**, select the services to follow and click **Done**. DeadLine only checks the services you select. All icons ship with the app, including the ChatGPT icon for Codex.
+
+Use **Manage platforms** next to Refresh to change your selection. Removing a platform also cancels its personal reset reminder. Upgrades keep your existing conferences, subscriptions and personal reminders. Select any other platforms you want to follow.
 
 While you use your Mac, DeadLine checks for off-cycle quota resets about every 15 minutes. The first check loads the existing history silently. After that, DeadLine alerts you when it detects a reset confirmed that day, even if the provider gave no advance notice.
 
