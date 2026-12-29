@@ -82,6 +82,17 @@ struct ReminderData: Codable {
   let file: URL
   let feedCacheFile: URL
   let quotaFile: URL
+  private let platforms: [ReviewPlatform: ReviewMonitor]
+  let submissionBar: SubmissionBar
+  var selectedPlatform: ReviewPlatform {
+    get { submissionBar.selected ?? .openReview }
+    set { submissionBar.select(newValue) }
+  }
+  var reviewMonitors: [ReviewMonitor] { submissionBar.order.map { monitor(for: $0) } }
+  func monitor(for platform: ReviewPlatform) -> ReviewMonitor { platforms[platform]! }
+  var openReview: ReviewMonitor { monitor(for: .openReview) }
+  var ieee: ReviewMonitor { monitor(for: .ieee) }
+  var submissions: ReviewMonitor { monitor(for: selectedPlatform) }
   private let quotaRetryFile: URL
   private(set) var quotaCache: [String: QuotaSnapshot] = [:]
   private(set) var quotaIssues: [String: String] = [:]
@@ -101,7 +112,7 @@ struct ReminderData: Codable {
   private(set) var directoryLoading = false
   var directoryError: String?
   enum UpdateCheckState: Equatable {
-    case idle, checking, upToDate(String), available(tag: String, url: URL), failed
+    case idle, checking, noRelease, upToDate(String), available(tag: String, url: URL), failed
   }
   private(set) var updateState: UpdateCheckState = .idle
   var launchAtLoginRevision = 0
@@ -115,6 +126,10 @@ struct ReminderData: Codable {
   private(set) var ccfddlFailed = false
   var onChange: (() -> Void)?
   init(root: URL = directory) {
+    let monitors = ReviewPlatform.allCases.map { ReviewMonitor(root: root, platform: $0) }
+    platforms = Dictionary(uniqueKeysWithValues: monitors.map { ($0.platform, $0) })
+    let connected = monitors.filter { $0.board.account != nil || $0.blocked }.map(\.platform)
+    submissionBar = SubmissionBar(root: root, connected: connected)
     file = root.appendingPathComponent("state.json")
     feedCacheFile = root.appendingPathComponent("ccfddl-cache.json")
     quotaFile = root.appendingPathComponent("quota-cache.json")
@@ -212,7 +227,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser
@@ -264,23 +279,21 @@ struct ReminderData: Codable {
       request.setValue("DeadLine/\(currentVersion)", forHTTPHeaderField: "User-Agent")
       request.httpShouldHandleCookies = false
       let (raw, response) = try await URLSession.shared.data(for: request)
-      guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-        updateState = .failed
-        return
-      }
-      struct ReleasePayload: Decodable { let tag_name: String; let html_url: String }
-      let payload = try JSONDecoder().decode(ReleasePayload.self, from: raw)
-      let remote = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines)
-      if Self.isVersion(remote, newerThan: currentVersion),
-         let releaseURL = URL(string: payload.html_url),
-         releaseURL.scheme == "https", releaseURL.host == "github.com" {
-        updateState = .available(tag: remote, url: releaseURL)
-      } else {
-        updateState = .upToDate(currentVersion)
-      }
+      updateState = Self.releaseStatus((response as? HTTPURLResponse)?.statusCode, raw, current: currentVersion)
     } catch {
       updateState = .failed
     }
+  }
+  nonisolated static func releaseStatus(_ status: Int?, _ raw: Data, current: String) -> UpdateCheckState {
+    // GitHub returns 404 when the repository has no public, stable release.
+    if status == 404 { return .noRelease }
+    struct ReleasePayload: Decodable { let tag_name: String; let html_url: String }
+    guard status == 200, let payload = try? JSONDecoder().decode(ReleasePayload.self, from: raw) else { return .failed }
+    let remote = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard Self.isVersion(remote, newerThan: current) else { return .upToDate(current) }
+    guard let releaseURL = URL(string: payload.html_url),
+          releaseURL.scheme == "https", releaseURL.host == "github.com" else { return .failed }
+    return .available(tag: remote, url: releaseURL)
   }
   nonisolated static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
     func parts(_ raw: String) -> [Int] {
@@ -501,6 +514,14 @@ struct ReminderData: Codable {
           ? (lang.isChinese ? "Mac 醒着并解锁时检查提醒" : "Checks while Mac is awake & unlocked")
           : (lang.isChinese ? "请允许 DeadLine 发送通知" : "Allow DeadLine notifications")
         guard notificationAllowed else { continue }
+        do {
+          for monitor in reviewMonitors {
+            try await monitor.deliver(awake: { self.canDeliverReminders() && !self.resync && self.submissionBar.order.contains(monitor.platform) },
+                                      lang: lang, zone: displayTimeZone, send: ReminderNotifications.deliver)
+          }
+        } catch {
+          notificationText = lang.isChinese ? "投稿提醒投递失败，稍后重试。" : "Submission alert failed. Retrying."
+        }
         let checked = Date()
         let events = ReminderPlanner.ready(data, now: checked, awake: canDeliverReminders()) + quotaReminders(at: checked)
         for event in events {
@@ -519,7 +540,12 @@ struct ReminderData: Codable {
     } while resync
   }
   var attentionCount: Int {
-    data.subscriptions.filter { $0.status == "active" && $0.timeRemaining(at: now) <= 86400 }.count
+    let dueSoon = reviewMonitors.filter { $0.board.alerts }.flatMap { $0.board.papers }.filter { paper in
+      guard let due = paper.deadline(at: now)?.date else { return false }
+      return due > now && due.timeIntervalSince(now) <= 86400
+    }
+    return dueSoon.count
+      + data.subscriptions.filter { $0.status == "active" && $0.timeRemaining(at: now) <= 86400 }.count
       + data.deadlines.filter { !$0.muted && $0.due > now && $0.due.timeIntervalSince(now) <= 86400 }.count
   }
 }

@@ -1,0 +1,20 @@
+Third-party notices for DeadLine
+
+PaperDeck
+Copyright (c) 2026 elianafang
+https://github.com/elianafang/PaperDeck/tree/153dd0d9e00c6b5d15fa601fd1a725b261dedd1d/source
+
+The scripts in Resources/SubmissionReaders adapt the CMT, Elsevier,
+Springer and Publisher page readers. Their original MIT terms are in
+paperdeck-MIT.txt. No PaperDeck branding or artwork is included.
+
+CCFDDL
+Copyright (c) 2021 CCFDDL
+https://github.com/ccfddl/ccf-deadlines
+
+DeadLine reads public conference schedules from
+https://ccfddl.com/conference/initial.json using its own Swift client.
+The project's MIT notice is provided in ccfddl-MIT.txt.
+
+The respective upstream licenses govern the original third-party materials.
+Third-party names and services remain subject to their own terms.

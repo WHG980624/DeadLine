@@ -37,6 +37,7 @@ enum SelfTests {
     try testDirectoryAndCustomConferences(check)
     try testAwakeReminders(check)
     try testV110Features(check)
+    try OpenReviewTests.run(check)
     let icons: [(QuotaFeed, String)] = [(.codex, "ChatGPT"), (.agyStatus, "Antigravity"), (.claude, "Claude")]
     for (feed, name) in icons {
       guard let file = feed.iconURL(), file.lastPathComponent == name + ".png",
@@ -61,6 +62,9 @@ enum SelfTests {
               "首次启动不关注任何额度平台，也没有个人提醒")
     try check(Bundle.main.url(forResource: "conferences", withExtension: "json") == nil,
               "应用包不包含示例会议")
+    try check(clean.submissionBar.order.isEmpty && clean.reviewMonitors.isEmpty &&
+              ReviewPlatform.allCases.allSatisfy { clean.monitor(for: $0).board.account == nil && clean.monitor(for: $0).board.papers.isEmpty },
+              "投稿平台、登录和稿件均为空")
     var old = clean.data
     old.quotaFeedIDs = nil
     old.catalog.conferences = [conference]
@@ -528,6 +532,15 @@ enum SelfTests {
               "备份导入校验并补齐提醒账本")
     try check((try? ReminderStore.decodeAndValidateBackup(from: Data("{\"schemaVersion\":99}".utf8))) == nil,
               "损坏或未知版本的备份导入被安全拦截")
+
+    let published = Data(#"{"tag_name":"v1.0.0","html_url":"https://github.com/WHG980624/DeadLine/releases/tag/v1.0.0"}"#.utf8)
+    try check(ReminderStore.releaseStatus(404, Data(), current: "1.0.0") == .noRelease &&
+              ReminderStore.releaseStatus(503, Data(), current: "1.0.0") == .failed &&
+              ReminderStore.releaseStatus(200, Data(), current: "1.0.0") == .failed &&
+              ReminderStore.releaseStatus(200, published, current: "1.0.0") == .upToDate("1.0.0") &&
+              ReminderStore.releaseStatus(200, published, current: "0.9.0") ==
+                .available(tag: "v1.0.0", url: URL(string: "https://github.com/WHG980624/DeadLine/releases/tag/v1.0.0")!),
+              "检查更新区分暂无正式版、网络异常、当前版本与可用更新")
 
     // 6. Semantic version comparison including prerelease suffixes
     try check(ReminderStore.isVersion("v1.1.0", newerThan: "1.0.0") &&

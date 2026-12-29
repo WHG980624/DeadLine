@@ -146,6 +146,7 @@ struct CapsuleSegments: View {
             Text(option.title) // Keep the full tab name if its count won't fit.
           }
           .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
+          .minimumScaleFactor(0.82)
           .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
           .lineLimit(1)
           .padding(.horizontal, 4)
@@ -286,15 +287,19 @@ struct RootView: View {
   @FocusState private var searchFocused: Bool
 
   private var isTab: Bool {
-    store.section == 0 || store.section == 1 || store.section == QuotaTracking.section
+    store.section == 0 || store.section == 1 || store.section == QuotaTracking.section || store.section == ReviewBoard.section
   }
 
-  private var quotaAlertsOff: Bool {
-    store.section == QuotaTracking.section && store.data.quotaNotificationsEnabled == false
+  private var tabAlertsOff: Bool {
+    (store.section == QuotaTracking.section && store.data.quotaNotificationsEnabled == false) ||
+    (store.section == ReviewBoard.section && store.submissionBar.selected != nil && !store.submissions.board.alerts)
   }
 
   private var reminderStatus: String {
-    if quotaAlertsOff { return L10n.text("重置提醒已关闭", "Reset alerts off", lang: store.lang) }
+    if tabAlertsOff && store.section == ReviewBoard.section {
+      return L10n.text("投稿提醒已关闭", "Submission alerts off", lang: store.lang)
+    }
+    if tabAlertsOff { return L10n.text("重置提醒已关闭", "Reset alerts off", lang: store.lang) }
     return store.notificationAllowed
       ? L10n.text("提醒已开启", "Reminders On", lang: store.lang)
       : L10n.text("检查通知权限", "Check Notifications", lang: store.lang)
@@ -366,6 +371,8 @@ struct RootView: View {
               } else {
                 QuotaPanel(store: store)
               }
+            } else if store.section == ReviewBoard.section {
+              ReviewPanel(store: store).id(store.submissionBar.selected)
             } else {
               settings
             }
@@ -405,12 +412,12 @@ struct RootView: View {
             }
             HStack(spacing: 5) {
               Circle()
-                .fill(quotaAlertsOff ? Color.secondary : (store.notificationAllowed ? Palette.accent : Palette.warning))
+                .fill(tabAlertsOff ? Color.secondary : (store.notificationAllowed ? Palette.accent : Palette.warning))
                 .frame(width: 5.5, height: 5.5)
               Text(reminderStatus + " · " + store.tzPref.footerLabel(in: store.lang))
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
-                .help(quotaAlertsOff ? reminderStatus : store.notificationText)
+                .help(tabAlertsOff ? reminderStatus : store.notificationText)
             }
           }
           .layoutPriority(1)
@@ -422,10 +429,10 @@ struct RootView: View {
               let empty = store.data.selectedQuotaFeeds.isEmpty
               if !empty { QuotaRefreshControl(store: store) }
               CircleIconButton(
-                symbol: empty ? "plus" : "slider.horizontal.3",
+                symbol: "plus",
                 title: empty
                   ? L10n.text("添加平台", "Add platforms", lang: store.lang)
-                  : L10n.text("管理平台", "Manage platforms", lang: store.lang)
+                  : L10n.text("添加或管理额度平台", "Add or manage quota platforms", lang: store.lang)
               ) {
                 editingQuotaFeeds = true
               }
@@ -516,8 +523,9 @@ struct RootView: View {
       CapsuleSegments(
         options: [
           (0, L10n.text("会议", "Conferences", lang: store.lang), upcomingConferenceCount),
+          (ReviewBoard.section, L10n.text("投稿进度", "Papers", lang: store.lang), store.reviewMonitors.reduce(0) { $0 + $1.board.papers.count }),
           (1, L10n.text("订阅", "Subscriptions", lang: store.lang), activeSubscriptionCount),
-          (QuotaTracking.section, L10n.text("额度重置", "Quota Resets", lang: store.lang), 0)
+          (QuotaTracking.section, L10n.text("额度重置", "Resets", lang: store.lang), 0)
         ],
         selection: $store.section
       )
@@ -1068,7 +1076,7 @@ struct RootView: View {
           .padding(.horizontal, Palette.Spacing.xl)
       }
 
-      // Section 3: System & Data Actions
+      // Section 3: System Actions
       VStack(alignment: .leading, spacing: Palette.Spacing.xs) {
         VStack(spacing: 0) {
           SettingsActionRow(
@@ -1161,6 +1169,8 @@ struct RootView: View {
       return "v\(store.currentVersion)"
     case .checking:
       return L10n.text("检查中…", "Checking…", lang: store.lang)
+    case .noRelease:
+      return L10n.text("暂无正式版", "No public release", lang: store.lang)
     case .upToDate:
       return L10n.text("已是最新 v\(store.currentVersion)", "Up to date (v\(store.currentVersion))", lang: store.lang)
     case .available(let tag, _):

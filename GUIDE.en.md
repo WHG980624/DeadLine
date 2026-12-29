@@ -13,15 +13,11 @@
 
 ## Installation
 
-1. [Download DeadLine for Mac](https://github.com/WHG980624/DeadLine/releases/latest) and open the disk image. Drag **DeadLine.app** to **Applications**.
-2. Open DeadLine and allow notifications. On a fresh install, all three lists start empty. Click the hourglass in the menu bar, open a tab and select **+** to add an item.
-3. Keep DeadLine running to receive reminders. To start it automatically, turn on **Launch at Login** in Settings.
+DeadLine 1.0.0 is in development. Installer downloads are paused.
 
-This build uses an ad hoc signature and hasn’t been notarized by Apple. If macOS can’t verify the developer, check the source and SHA-256 checksum on the release page before following [Apple’s instructions](https://support.apple.com/en-us/102445).
-
-If macOS reports that the app is damaged, stop and download a fresh copy from the release page.
-
-**Upgrading from a build released before the version reset?** Quit DeadLine and replace the app in Applications manually if your installed copy has a higher version number.
+1. [Build the app from source](#build-from-source) on macOS 15 or later.
+2. Allow notifications and click the hourglass in the menu bar. On a fresh install, all four tabs start empty. Click **+** to add a conference, subscription, or quota service. In **Papers**, choose a platform.
+3. Keep DeadLine running to receive reminders. To enable **Launch at Login**, move the app to **Applications** first.
 
 ## Conference deadlines
 
@@ -39,6 +35,17 @@ Display deadlines in local time or Beijing time. Hover over a date to see the ti
 - **Past conferences.** A conference leaves the main list 30 days after its last deadline. It remains in your backup.
 
 Always confirm the final submission deadline on the conference website.
+
+## Submission tracking
+
+Open **Papers** and select a platform. Use **+** to add another one later.
+
+- **OpenReview** tracks new reviews, replies, and decisions. **IEEE Publishing Portal** tracks manuscript status, decisions, and revision requests. Sign in on the platform’s website in the window that opens.
+- **Microsoft CMT, Elsevier, Springer Nature, Taylor & Francis, and Wiley** are in beta. For Elsevier, enter the manuscript number and the corresponding author’s name on the publisher’s site, then select **Sync submissions** on the results page.
+
+DeadLine checks for changes every 24 hours while running. Select **Sync now** to check sooner. If an email specifies a response or revision deadline, expand the paper and select **Add deadline**. Alerts are scheduled for 7 days, 1 day, and 1 hour before the deadline.
+
+**Remove from bar** pauses checks and alerts, keeping your session and records. **Disconnect** clears the local session, records, and deadlines for that platform. Neither action changes your submissions on the website.
 
 ## Subscriptions and billing
 
@@ -65,9 +72,9 @@ Only active subscriptions trigger reminders. Marking a subscription as paused, c
 
 ## AI quota resets
 
-In **Quota Resets**, click **+**, select the services to follow and click **Done**. DeadLine only checks the services you select. All icons ship with the app, including the ChatGPT icon for Codex.
+In **Resets**, click **+**, select the services to follow and click **Done**. DeadLine only checks the services you select. All icons ship with the app, including the ChatGPT icon for Codex.
 
-Use **Manage platforms** next to Refresh to change your selection. Removing a platform also cancels its personal reset reminder. Upgrades keep your existing conferences, subscriptions and personal reminders. Select any other platforms you want to follow.
+Click **+** again to change your selection. Removing a service also cancels its personal reset reminder.
 
 While you use your Mac, DeadLine checks for off-cycle quota resets about every 15 minutes. The first check loads the existing history silently. After that, DeadLine alerts you when it detects a reset confirmed that day, even if the provider gave no advance notice.
 
@@ -85,13 +92,13 @@ Open **Settings → Quota Reset Reminders → Routine reset reminders** and ente
 
 ## Data and privacy
 
-DeadLine stores your conferences, subscriptions, and personal reminders on your Mac. No account or API key is required. The app doesn’t read your chats, payment details, or remaining quota, and it collects no usage analytics.
+DeadLine stores your conferences, submission history, subscriptions, and personal reminders on your Mac. No DeadLine account or API key is required. The app doesn’t read your chats, payment details, or remaining quota.
 
-DeadLine connects to CCFDDL for conference dates and to the public trackers listed above for quota resets. When you check for updates, it contacts GitHub.
+DeadLine contacts CCFDDL for conference dates, the public trackers listed above for quota resets, and GitHub when you check for updates. Submission tracking uses the platforms you connect. Elsevier result links are kept in your Mac’s Keychain.
 
 ### Calendar export and backups
 
-In Settings, export an `.ics` file to add deadlines to your calendar. Use the JSON backup to save or restore your DeadLine data.
+In Settings, export an `.ics` file to add deadlines to your calendar. The JSON backup includes conferences, subscriptions, and reminder settings. Submission records and sign-in sessions are stored separately.
 
 The app stores its files in `~/Library/Application Support/ShixuReminders/`. The file `state.json` contains your conferences, subscriptions, and settings. Public reset records are cached in `quota-cache.json`. If DeadLine can’t read `state.json`, it pauses writes to protect the existing file.
 

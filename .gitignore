@@ -12,6 +12,14 @@ menu-bar-status.json
 ccfddl-cache.json
 quota-cache.json
 quota-retry.json
+submission-bar.json
+openreview.json
+ieee.json
+cmt.json
+elsevier.json
+springer.json
+taylor.json
+wiley.json
 ShixuReminders/
 *资料.json
 *.ics

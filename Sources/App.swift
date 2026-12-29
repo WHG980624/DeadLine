@@ -50,7 +50,10 @@ enum MenuIcon {
       Task { @MainActor in
         guard let self else { return }
         self.store.now=Date();self.updateStatus()
-        if self.sessionAvailable { await self.store.refreshQuotaFeeds() }
+        if self.sessionAvailable {
+          self.store.refreshSubmissionFeeds()
+          await self.store.refreshQuotaFeeds()
+        }
         await self.store.refreshNotifications()
       }
     }
@@ -72,8 +75,14 @@ enum MenuIcon {
     updateStatus()
     Task { await store.refreshNotifications(requestPermission:true) }
     Task { await store.refreshConferenceFeed() }
-    if sessionAvailable { Task { await store.refreshQuotaFeeds() } }
-    if CommandLine.arguments.contains("--show") { EditorPresenter.shared.management(store:store) }
+    if sessionAvailable {
+      Task { await store.refreshQuotaFeeds() }
+      store.refreshSubmissionFeeds()
+    }
+    if CommandLine.arguments.contains("--show-submissions") {
+      store.section = ReviewBoard.section
+      EditorPresenter.shared.management(store: store)
+    } else if CommandLine.arguments.contains("--show") { EditorPresenter.shared.management(store:store) }
     if CommandLine.arguments.contains("--show-popover") {DispatchQueue.main.asyncAfter(deadline:.now()+0.3) {self.togglePopover()}}
   }
   func updateStatus() {
@@ -104,6 +113,7 @@ enum MenuIcon {
   }
   @objc func resumedUse() {
     store.now=Date();updateStatus()
+    store.refreshSubmissionFeeds()
     Task {
       if sessionAvailable { await store.refreshQuotaFeeds() }
       await store.refreshNotifications()
@@ -130,6 +140,15 @@ enum MenuIcon {
   nonisolated func userNotificationCenter(_ center:UNUserNotificationCenter,didReceive response:UNNotificationResponse,withCompletionHandler completion:@escaping()->Void) {
     Task { @MainActor in
       self.store.section=response.notification.request.content.userInfo["section"] as? Int ?? 0
+      if self.store.section == ReviewBoard.section {
+        let platform = response.notification.request.content.userInfo["reviewPlatform"] as? String
+        let target = platform.flatMap(ReviewPlatform.init(rawValue:)) ?? .openReview
+        if self.store.submissionBar.select(target) {
+          let route = response.notification.request.content.userInfo["submission"] as? String
+          self.store.submissions.focus = route.flatMap(UUID.init(uuidString:))
+          if let id = self.store.submissions.focus { self.store.submissions.markRead(id) }
+        }
+      }
       EditorPresenter.shared.management(store:self.store);completion()
     }
   }

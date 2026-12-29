@@ -30,6 +30,11 @@ mkdir -p "$app/Contents/Resources/QuotaIcons"
 for name in ChatGPT Antigravity Claude; do
   cp "$root/Resources/QuotaIcons/$name.png" "$app/Contents/Resources/QuotaIcons/"
 done
+mkdir -p "$app/Contents/Resources/SubmissionReaders"
+cp "$root"/Resources/SubmissionReaders/*.js "$app/Contents/Resources/SubmissionReaders/"
+mkdir -p "$app/Contents/Resources/licenses"
+cp "$root/LICENSE" "$app/Contents/Resources/"
+cp "$root"/licenses/*.txt "$app/Contents/Resources/licenses/"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 "$app/Contents/MacOS/DeadLine" --self-test

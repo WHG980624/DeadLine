@@ -8,6 +8,9 @@ struct ReminderEvent: Equatable {
   let deadline: Date
   let section: Int
   var announcement: String? = nil
+  var reviewRoute: UUID? = nil
+  var coveredDeadline: String? = nil
+  var reviewPlatform: ReviewPlatform? = nil
 }
 
 struct ReminderLedger: Codable, Equatable {
@@ -176,11 +179,17 @@ enum ReminderPlanner {
 enum ReminderNotifications {
   static let center = UNUserNotificationCenter.current()
 
-  static func deliver(_ event: ReminderEvent) async throws {
+  static func request(for event: ReminderEvent) -> UNNotificationRequest {
     let content = UNMutableNotificationContent()
     content.title = event.title; content.body = event.body; content.sound = .default
     content.userInfo = ["section": event.section]
-    try await center.add(UNNotificationRequest(identifier: event.id, content: content, trigger: nil))
+    if let route = event.reviewRoute { content.userInfo["submission"] = route.uuidString }
+    if let platform = event.reviewPlatform { content.userInfo["reviewPlatform"] = platform.rawValue }
+    return UNNotificationRequest(identifier: event.id, content: content, trigger: nil)
+  }
+
+  static func deliver(_ event: ReminderEvent) async throws {
+    try await center.add(request(for: event))
   }
 
   static func removeLegacySchedules() async {
