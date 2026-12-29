@@ -3,12 +3,7 @@
 # DeadLine User Guide
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 680px) and (prefers-color-scheme: dark)" srcset="assets/readme/compact-guide-map-en-dark.svg">
-    <source media="(max-width: 680px)" srcset="assets/readme/compact-guide-map-en-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/guide-map-en-dark.svg">
-    <img src="assets/readme/guide-map-en-light.svg" width="100%" alt="Alerts for abstracts and full papers arrive 30 days, 7 days, and 1 day before each deadline. Subscription reminders arrive 1 day and 1 hour in advance, with an optional 15-minute alert. Off-cycle resets trigger an alert on announcement and 30 minutes before a confirmed time.">
-  </picture>
+  <a href="assets/readme/demo-en.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-en-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-en.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-en-dark.webp"><img src="assets/readme/demo-en.webp" width="100%" alt="DeadLine in action. Check deadlines, track a paper, confirm a renewal and see an off-cycle quota reset. Available on macOS and Windows."></picture></a>
 </p>
 
 ## Installation
@@ -49,7 +44,8 @@ Always confirm the final submission deadline on the conference website.
 Open **Papers** and select a platform. Use **+** to add another one later.
 
 - **OpenReview** tracks new reviews, replies, and decisions. **IEEE Publishing Portal** tracks manuscript status, decisions, and revision requests. Sign in on the platform’s website in the window that opens.
-- **Microsoft CMT, Elsevier, Springer Nature, Taylor & Francis, and Wiley** are in beta. For Elsevier, enter the manuscript number and the corresponding author’s name on the publisher’s site, then select **Sync submissions** on the results page.
+- **Elsevier** requires the manuscript number and the corresponding author’s name. Enter both on the publisher’s website, then select **Sync submissions** on the results page.
+- For **Microsoft CMT, Springer Nature, Taylor & Francis and Wiley**, open the author dashboard and sync once the submission list loads. Some platforms are still labeled **Beta** in the app.
 
 DeadLine checks for changes every 24 hours while running. Select **Sync now** to check sooner. If an email specifies a response or revision deadline, expand the paper and select **Add deadline**. Alerts are scheduled for 7 days, 1 day, and 1 hour before the deadline.
 

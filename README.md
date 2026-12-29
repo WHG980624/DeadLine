@@ -3,10 +3,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
-    <img src="assets/readme/hero-zh-light.png" width="100%" alt="DeadLine · macOS 与 Windows 上的会议截稿、投稿进度、订阅续费和额度重置提醒">
-  </picture>
+  <a href="assets/readme/demo-zh.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-zh-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-zh.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.webp"><img src="assets/readme/demo-zh.webp" width="100%" alt="DeadLine 动画演示。点开菜单栏的沙漏，查看会议截稿与投稿进度、确认订阅续费、接收额外重置提醒。现已支持 macOS 和 Windows。"></picture></a>
 </p>
 
 <p align="center">
@@ -27,7 +24,10 @@
 </p>
 
 <p align="center">
-  <a href="assets/readme/demo-zh.webp"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/readme/film-zh-dark.png"><source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/film-zh.png"><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.webp"><img src="assets/readme/demo-zh.webp" width="100%" alt="DeadLine 动画演示。点开菜单栏的沙漏，查看会议截稿与投稿进度、确认订阅续费、接收额外重置提醒。现已支持 macOS 和 Windows。"></picture></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
+    <img src="assets/readme/hero-zh-light.png" width="100%" alt="DeadLine · macOS 与 Windows 上的会议截稿、投稿进度、订阅续费和额度重置提醒">
+  </picture>
 </p>
 
 <p align="center">
