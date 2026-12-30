@@ -46,7 +46,7 @@
     if (!code || !/^[a-z0-9][\w./-]{1,89}$/i.test(code)) return null;
     const dateLabel = /^(created|received|submitted on|date submitted|last modified|submitted date|submission date)\s*:?$/i;
     const headings = all(element,'h1,h2,h3,h4,h5,[role=heading]').map(label);
-    const standard = /^(?:submitted(?: for review)?|under (?:peer )?review|in (?:peer )?review|peer review|with editor|awaiting .+|decision (?:pending|in process|made)|in revision|revisions? (?:requested|required)|(?:major|minor) revision.*|accepted.*|reject.*|published|withdrawn|declined|in production|final files|returned to author)$/i;
+    const standard = /^(?:submitted(?: for review)?|under (?:peer )?review|in (?:peer )?review|peer review|with editor|awaiting .+|decision (?:pending|in process|made)|in revision|revisions? (?:requested|required)|(?:major|minor) revision.*|(?:manuscript |article |paper |submission )?accept(?:ed)?(?:\b.*)?|reject.*|published|withdrawn|declined|in production|final files|returned to author)$/i;
     const status = field(lines,/^(?:(?:current|submission|paper|article|manuscript) )?status\s*(?::\s*|$)/i)
       || lines.find(x=>standard.test(x)) || headings.find(x=>x!==code && !author.test(x) && !/^IEEE\b/i.test(x));
     if (!status || status.length>96 || /^(?:draft|not submitted|awaiting submission|start submission)$/i.test(status)) return null;

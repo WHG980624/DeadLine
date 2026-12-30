@@ -281,6 +281,7 @@ struct RootView: View {
   @State private var measuredHeight: CGFloat = 340
   @State private var lastTab = 0
   @State private var directoryFromSettings = false
+  @State private var confirmUpdate = false
   @State private var editingQuotaFeeds = false
   @State private var showConferenceSearch = false
   @State private var conferenceQuery = ""
@@ -866,6 +867,45 @@ struct RootView: View {
               store.openLoginItemsSettings()
             }
           }
+
+          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
+
+          SettingsActionRow(
+            title: updateTitle,
+            symbol: "arrow.down.circle",
+            trailingText: updateTrailingText,
+            trailingTint: updateTrailingTint
+          ) {
+            switch store.updateState {
+            case .available(_, let url):
+              if store.canInstallUpdate { confirmUpdate = true }
+              else { NSWorkspace.shared.open(url) }
+            case .installing, .checking: break
+            default: Task { await store.checkForUpdates() }
+            }
+          }
+          .alert(L10n.text("更新并重启 DeadLine？", "Update and restart DeadLine?", lang: store.lang),
+                 isPresented: $confirmUpdate) {
+            Button(L10n.text("取消", "Cancel", lang: store.lang), role: .cancel) {}
+            Button(L10n.text("更新并重启", "Update and Restart", lang: store.lang)) {
+              Task { await store.installUpdate() }
+            }
+          } message: {
+            if case .available(let tag, _) = store.updateState {
+              Text(L10n.text("将从 GitHub Releases 下载 \(tag)，替换当前应用并重启。本机记录会保留。",
+                             "Download \(tag) from GitHub Releases, replace the current app and restart. Your local records will be kept.",
+                             lang: store.lang))
+            }
+          }
+          if case .available = store.updateState {
+            Button(L10n.text("重新检查", "Check Again", lang: store.lang)) {
+              Task { await store.checkForUpdates() }
+            }.buttonStyle(.link).font(.caption).padding(.bottom, 8)
+          } else if case .installFailed(let url) = store.updateState {
+            Button(L10n.text("打开 GitHub 发布页 ↗", "Open GitHub release ↗", lang: store.lang)) {
+              NSWorkspace.shared.open(url)
+            }.buttonStyle(.link).font(.caption).padding(.bottom, 8)
+          }
         }
         .cardSurface()
       }
@@ -1125,21 +1165,6 @@ struct RootView: View {
           Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
 
           SettingsActionRow(
-            title: L10n.text("检查更新", "Check for Updates", lang: store.lang),
-            symbol: "arrow.down.circle",
-            trailingText: updateTrailingText,
-            trailingTint: updateTrailingTint
-          ) {
-            if case .available(_, let url) = store.updateState {
-              NSWorkspace.shared.open(url)
-            } else {
-              Task { await store.checkForUpdates() }
-            }
-          }
-
-          Divider().opacity(0.45).padding(.horizontal, Palette.Spacing.xl)
-
-          SettingsActionRow(
             title: L10n.text("退出 DeadLine", "Quit DeadLine", lang: store.lang),
             symbol: "power",
             destructive: true
@@ -1163,27 +1188,33 @@ struct RootView: View {
     }
   }
 
+  private var updateTitle: String {
+    switch store.updateState {
+    case .available:
+      return store.canInstallUpdate ? L10n.text("更新并重启", "Update and Restart", lang: store.lang)
+        : L10n.text("查看发布页", "View Release", lang: store.lang)
+    case .installing: return L10n.text("正在更新", "Updating", lang: store.lang)
+    default: return L10n.text("检查更新", "Check for Updates", lang: store.lang)
+    }
+  }
+
   private var updateTrailingText: String {
     switch store.updateState {
-    case .idle:
-      return "v\(store.currentVersion)"
-    case .checking:
-      return L10n.text("检查中…", "Checking…", lang: store.lang)
-    case .noRelease:
-      return L10n.text("暂无正式版", "No public release", lang: store.lang)
-    case .upToDate:
-      return L10n.text("已是最新 v\(store.currentVersion)", "Up to date (v\(store.currentVersion))", lang: store.lang)
-    case .available(let tag, _):
-      return L10n.text("发现 \(tag) ↗", "\(tag) available ↗", lang: store.lang)
-    case .failed:
-      return L10n.text("检查失败", "Check failed", lang: store.lang)
+    case .idle: return "v\(store.currentVersion)"
+    case .checking: return L10n.text("检查中…", "Checking…", lang: store.lang)
+    case .noRelease: return L10n.text("暂无正式版", "No public release", lang: store.lang)
+    case .upToDate: return L10n.text("暂无更新 · v\(store.currentVersion)", "Up to date · v\(store.currentVersion)", lang: store.lang)
+    case .available(let tag, _): return "v\(store.currentVersion) → \(tag)"
+    case .installing(let tag): return L10n.text("下载并校验 \(tag)…", "Downloading and verifying \(tag)…", lang: store.lang)
+    case .installFailed: return L10n.text("安装失败，点此重试", "Update failed · Retry", lang: store.lang)
+    case .failed: return L10n.text("检查失败，点此重试", "Check failed · Retry", lang: store.lang)
     }
   }
 
   private var updateTrailingTint: Color {
     switch store.updateState {
-    case .available: return Palette.accent
-    case .failed: return Palette.warning
+    case .available, .installing: return Palette.accent
+    case .failed, .installFailed: return Palette.warning
     default: return .secondary
     }
   }

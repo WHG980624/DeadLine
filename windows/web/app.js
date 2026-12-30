@@ -1,5 +1,5 @@
 import {day,hour,minute,providers,sources,phases,stamp,wall,selectedZone,renew,current,clean,catalog,updateConf,backup,restore,loadState} from './model.js'
-import {readQuota,quotaChanges,mergePapers,dueForCheck,reminders} from './tracking.js'
+import {readQuota,quotaChanges,mergePapers,dueForCheck,reminders,ieeeOutcome} from './tracking.js'
 import {display,esc,btn,ib,icon,logo,meta,message,cycles} from './ui.js'
 
 const $=id=>document.getElementById(id)
@@ -297,16 +297,21 @@ function subForm(id){
 }
 function deadlineForm(id){
   const key=view.selected,row=paper(id,key)
-  modal('回复期限',`<h3>${esc(row.publication)}</h3>${meta(row.title)}
-    ${field('due','截止时间 · '+zone(),inputTime(row.manual),'datetime-local','required autofocus')}
+  const accepted=key==='ieee'&&ieeeOutcome(row.status)
+  const previous=!accepted||row.manualAfterAcceptance?row.manual:0
+  modal(accepted?'终稿期限':'回复期限',`<h3>${esc(row.publication)}</h3>${meta(row.title)}
+    ${field('due','截止时间 · '+zone(),inputTime(previous),'datetime-local','required autofocus')}
     <details class="gap"><summary>按邮件给出的天数计算</summary>
       ${field('from','起算时间',inputTime(now()),'datetime-local')}${field('days','天数',30,'number','min="1" max="3650" step="1"')}
       ${btn('calculate','填入截止时间','small plain gap')}</details>
     <p class="note">手动设置后，此稿件按手动期限提醒。请核对邮件中的时区和截止时刻。</p>
-    ${actions(row.manual?btn('clearDue','清除','danger',id):'')}`,async d=>{
+    ${actions(previous?btn('clearDue','清除','danger',id):'')}`,async d=>{
       const due=inputDate(d.get('due'))
       if(due<=now())throw Error('future')
-      paper(id,key).manual=due;await commit()
+      const item=paper(id,key)
+      item.manual=due
+      if(key==='ieee')item.manualAfterAcceptance=!!ieeeOutcome(item.status)
+      await commit()
     })
 }
 function routine(id){
@@ -410,7 +415,7 @@ async function action(op,id=''){
         dialog.close();await portal(id,'clear')
       },true);break
     case 'deadline':deadlineForm(id);break
-    case 'clearDue':paper(id).manual=0;await commit();break
+    case 'clearDue':paper(id).manual=0;delete paper(id).manualAfterAcceptance;await commit();break
     case 'calculate':{
       const fields=$('editForm').elements,days=Number(fields.days.value)
       if(!fields.from.value||!Number.isInteger(days)||days<1||days>3650)throw Error('required')
@@ -426,6 +431,24 @@ async function action(op,id=''){
       else if(id==='reset')await syncAll(true)
       else await portal(id,'refresh')
       break
+    case 'checkUpdate':
+      if(['checking','installing'].includes(view.update?.status))break
+      view.update={status:'checking'};draw()
+      try{view.update=await rpc('checkUpdate')}
+      catch{view.update={status:'failed'}}
+      draw()
+      break
+    case 'installUpdate':{
+      const update=view.update
+      if(update?.status!=='available')break
+      view.update={status:'installing',tag:update.tag};draw()
+      try{
+        if(!await rpc('installUpdate',update.tag))view.update=update
+      }catch{view.update={status:'installFailed'}}
+      draw()
+      break
+    }
+    case 'openRelease':await rpc('openRelease');break
     case 'test':
       if(await rpc('notify',{section:'settings',title:'DeadLine · 通知测试',body:'可以收到会议、投稿、订阅和额度提醒。'}))toast('已发送，请查看 Windows 通知')
       break

@@ -184,7 +184,8 @@ private struct ReplyDeadlineEditor: View {
     self.paper = paper
     self.close = close
     let due = paper.deadline(at: Date())
-    _kind = State(initialValue: due?.kind ?? (paper.journal ? .revision : .rebuttal))
+    let suggested: ReviewActivity = paper.ieeeOutcome != nil ? .finalCopy : (paper.journal ? .revision : .rebuttal)
+    _kind = State(initialValue: due?.kind ?? suggested)
     _deadline = State(initialValue: due?.date ?? Date().addingTimeInterval(7 * 86400))
     _start = State(initialValue: due?.start ?? Date())
     _days = State(initialValue: due?.allottedDays(in: store.displayTimeZone) ?? 14)
@@ -259,6 +260,7 @@ private struct ReplyDeadlineEditor: View {
   private func save(_ deadline: ReplyDeadline?) {
     if store.monitor(for: paper.platform).edit(paper.route, change: { item in
       item.manual = deadline
+      if item.ieeeOutcome != nil { item.manual?.setAfterAcceptance = true }
       if deadline == nil { item.completed.removeAll() }
     }) {
       store.onChange?()

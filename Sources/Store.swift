@@ -113,8 +113,11 @@ struct ReminderData: Codable {
   var directoryError: String?
   enum UpdateCheckState: Equatable {
     case idle, checking, noRelease, upToDate(String), available(tag: String, url: URL), failed
+    case installing(String), installFailed(URL)
   }
   private(set) var updateState: UpdateCheckState = .idle
+  @ObservationIgnored private var release: DeadLineRelease?
+  var canInstallUpdate: Bool { release?.package != nil }
   var launchAtLoginRevision = 0
   private var syncing = false
   private var resync = false
@@ -227,7 +230,7 @@ struct ReminderData: Codable {
   var displayTimeZone: TimeZone { tzPref.timeZone }
   var displayLocale: Locale { lang.isChinese ? Locale(identifier: "zh_CN") : Locale(identifier: "en_US_POSIX") }
   var currentVersion: String {
-    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
   }
   private var legacyLaunchAgentURL: URL {
     FileManager.default.homeDirectoryForCurrentUser
@@ -271,30 +274,56 @@ struct ReminderData: Codable {
   }
   func checkForUpdates() async {
     if case .checking = updateState { return }
+    if case .installing = updateState { return }
+    release = nil
     updateState = .checking
     do {
-      let url = URL(string: "https://api.github.com/repos/WHG980624/DeadLine/releases/latest")!
-      var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-      request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-      request.setValue("DeadLine/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-      request.httpShouldHandleCookies = false
-      let (raw, response) = try await URLSession.shared.data(for: request)
-      updateState = Self.releaseStatus((response as? HTTPURLResponse)?.statusCode, raw, current: currentVersion)
+      let (status, data) = try await DeadLineRelease.latest(current: currentVersion)
+      let state = Self.releaseStatus(status, data, current: currentVersion)
+      if case .available = state { release = try JSONDecoder().decode(DeadLineRelease.self, from: data) }
+      updateState = state
+    } catch { updateState = .failed }
+  }
+
+  nonisolated static func releaseStatus(_ status: Int?, _ raw: Data, current: String) -> UpdateCheckState {
+    if status == 404 { return .noRelease }
+    guard status == 200, let item = try? JSONDecoder().decode(DeadLineRelease.self, from: raw) else { return .failed }
+    if item.draft == true || item.prerelease == true { return .noRelease }
+    guard let url = item.page else { return .failed }
+    guard isVersion(item.version, newerThan: current) else { return .upToDate(current) }
+    return .available(tag: item.tag_name, url: url)
+  }
+
+  func installUpdate() async {
+    guard case .available(let tag, let url) = updateState,
+          let release, release.tag_name == tag, release.package != nil, release.page == url,
+          Self.isVersion(tag, newerThan: currentVersion) else { return }
+    updateState = .installing(tag)
+    let current = currentVersion
+    let app = Bundle.main.bundleURL
+    do {
+      let staged = try await Task.detached(priority: .userInitiated) {
+        let fm = FileManager.default
+        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: temp, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: temp) }
+        let image = temp.appendingPathComponent("release.dmg")
+        try await release.download(current: current, to: image)
+        return try release.prepare(dmg: image, for: app, current: current)
+      }.value
+      try await DeadLineRelease.replace(installed: app, staged: staged) {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        config.activates = false
+        _ = try await NSWorkspace.shared.openApplication(at: app, configuration: config)
+      }
+      NSApp.terminate(nil)
     } catch {
-      updateState = .failed
+      self.release = nil
+      updateState = .installFailed(url)
     }
   }
-  nonisolated static func releaseStatus(_ status: Int?, _ raw: Data, current: String) -> UpdateCheckState {
-    // GitHub returns 404 when the repository has no public, stable release.
-    if status == 404 { return .noRelease }
-    struct ReleasePayload: Decodable { let tag_name: String; let html_url: String }
-    guard status == 200, let payload = try? JSONDecoder().decode(ReleasePayload.self, from: raw) else { return .failed }
-    let remote = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard Self.isVersion(remote, newerThan: current) else { return .upToDate(current) }
-    guard let releaseURL = URL(string: payload.html_url),
-          releaseURL.scheme == "https", releaseURL.host == "github.com" else { return .failed }
-    return .available(tag: remote, url: releaseURL)
-  }
+
   nonisolated static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
     func parts(_ raw: String) -> [Int] {
       let core = raw.trimmingCharacters(in: CharacterSet(charactersIn: "vV "))

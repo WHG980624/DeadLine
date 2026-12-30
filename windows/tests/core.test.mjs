@@ -101,6 +101,43 @@ test('date-only IEEE text is not a precise deadline',()=>{
  assert.equal(paper(c).tasks.length,0);assert.equal(paper(c).notice,c.due)
  assert.equal(paper({...c,due:iso(now+day)}).tasks[0].due,now+day)
 })
+const ieeeCard=(status,code='TIP-2027-241',extra={})=>({status,code,title:'Research article',journal:'IEEE TIP',...extra})
+const ieee=(prev,...cards)=>mergePapers('ieee',prev,{pages:[{cards}]},now)
+function ieeeView(account){
+ const s=empty();s.pinned=['ieee'];s.accounts.ieee=account
+ return {html:display(s,{...view,selected:'ieee'},now).main,alerts:reminders(s,now)}
+}
+test('IEEE acceptance archives despite an old revision deadline and keeps one decision notification',()=>{
+ const original=ieee({},ieeeCard('Major Revision')).account
+ original.rows[0].manual=now+day
+ const accepted=ieee(original,ieeeCard('Manuscript Accepted'))
+ const view=ieeeView(accepted.account)
+ assert.match(view.html,/历史记录[\s\S]*已录用/);assert.equal(view.alerts.length,0)
+ assert.equal(accepted.alerts.length,1);assert.equal(accepted.account.rows[0].history.length,2)
+ assert.equal(ieee(accepted.account,ieeeCard('Manuscript Accepted')).alerts.length,0)
+ assert.match(ieeeView(JSON.parse(JSON.stringify(accepted.account))).html,/历史记录/)
+})
+test('latest IEEE revision is matched to the old record without confusing another paper',()=>{
+ const a=ieee({},ieeeCard('Under Review')).account
+ const result=ieee(a,ieeeCard('Accepted for Publication','TIP-2027-241.R2'),ieeeCard('Major Revision','TIP-2027-241.R1'))
+ assert.equal(result.account.rows.length,1)
+ assert.equal(result.account.rows[0].history.length,2)
+ assert.match(ieeeView(result.account).html,/历史记录[\s\S]*TIP-2027-241.R2/)
+ assert.throws(()=>ieee(a,ieeeCard('Accepted','TIP-2027-242.R1')),/account/)
+})
+test('IEEE keeps author actions visible and distinguishes reviewer acceptance',()=>{
+ for(const status of ['Reviewer Accepted','Accepted (Final Files)','Accept with minor revisions','Decision Made','Under Review']){
+  assert.doesNotMatch(ieeeView(ieee({},ieeeCard(status)).account).html,/历史记录/,status)
+ }
+ const item=ieee({},ieeeCard('Accepted')).account
+ item.rows[0].manual=now+day;item.rows[0].manualAfterAcceptance=true
+ const manual=ieeeView(ieee(item,ieeeCard('Accepted')).account)
+ assert.doesNotMatch(manual.html,/历史记录/);assert.equal(manual.alerts.length,1)
+ for(const due of [iso(now+day),'30 January 2027']){
+   const official=ieeeView(ieee({},ieeeCard('Accepted',undefined,{due})).account)
+   assert.doesNotMatch(official.html,/历史记录/)
+ }
+})
 test('warning appears below records with no synchronization labels or raw HTML',()=>{
  const s=empty();s.pinned=['openreview'];s.accounts.openreview=mergePapers('openreview',{},or('Submitted',[],true),now).account
  const {main}=display(s,view,now)

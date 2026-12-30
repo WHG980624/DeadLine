@@ -1,9 +1,30 @@
 import {hour,day,minute,clean,validTime,providers,sources,phases,selectedZone,stamp} from './model.js'
 const parse=t=>typeof t==='string'&&validTime(Date.parse(t))?Date.parse(t):0
 const gone=/^(?:accept(?:ed)?|reject(?:ed)?|desk reject(?:ed)?|declined|withdrawn|published|replaced|in production|已录用|已拒稿|已撤稿)(?:$|[\s(])/i
-export const finished=row=>gone.test(row.status)
-export const pending=(row,now)=>[...(row.manual>now?[{label:'回复',due:row.manual}]:row.tasks)]
-  .filter(t=>t.due>now).sort((a,b)=>a.due-b.due)
+// Only a final author decision counts. "Reviewer accepted" and requests for
+// revisions or final files must stay in the working list.
+export function ieeeOutcome(status){
+  const text=status.trim().toLowerCase().replace(/\s+/g,' ')
+    .replace(/^(?:manuscript|article|paper|submission) (?:has been |is )?|^decision:\s*/,'')
+  if(['published','published online','已发表'].includes(text))return '已发表'
+  if(['in production','出版中'].includes(text))return '出版中'
+  if(['录用','已录用','已接收','已接受'].includes(text)||
+     /^accept(?:ed)?(?: (?:for publication|as is|for early access)|(?:\s*[-–—,:]\s*| \()(?:in production|final files (?:submitted|received)|early access|final|oral|poster|spotlight)\)?)?\.?$/.test(text))return '已录用'
+  return ''
+}
+export function finished(row,key){
+  if(key==='ieee'){
+    if(ieeeOutcome(row.status))return !row.notice||!!row.manualAfterAcceptance
+    if(/^accept/i.test(row.status))return false
+  }
+  return gone.test(row.status)
+}
+export function pending(row,now,key){
+  const accepted=key==='ieee'&&ieeeOutcome(row.status)
+  const override=row.manual>now&&(!accepted||row.manualAfterAcceptance)
+  const tasks=override?[{label:accepted?'终稿':'回复',due:row.manual}]:row.tasks
+  return tasks.filter(t=>t.due>now).sort((a,b)=>a.due-b.due)
+}
 export const dueForCheck=(acc,now)=>!!acc?.connected&&!acc.paused&&now-acc.lastAttempt>=day
 function assert(ok){if(!ok)throw Error('partial')}
 function precise(t){
@@ -22,7 +43,7 @@ function rowFor(key,raw){
   }
   for(const task of raw.tasks||[])if(validTime(task.due))tasks.push({label:clean(task.label,30),due:task.due})
   const notice=clean(raw.due,95)
-  if(precise(notice))tasks.push({label:'回复',due:precise(notice)})
+  if(precise(notice))tasks.push({label:key==='ieee'&&ieeeOutcome(status)?'终稿':'回复',due:precise(notice)})
   const submitted=raw.submittedAt<1e11?raw.submittedAt*1000:raw.submittedAt
   const stats=['reviewsInvited','reviewsAccepted','reviewsCompleted'].map((k,i)=>raw[k]==null?'':
     ['邀请','接受邀请','完成'][i]+' '+clean(String(raw[k]),12)).filter(Boolean).join(' · ')
@@ -36,7 +57,14 @@ export function mergePapers(key,previous,snapshot,now){
   const profile=key==='openreview'?clean(pages[0].profile):''
   if(key==='openreview'&&!/^~.+/.test(profile))throw Error('login')
   if(previous.profile&&profile!==previous.profile)throw Error('account')
-  const old=new Map((previous.rows||[]).map(row=>[row.id,row]))
+  // Match IEEE revisions by their base code. Keep the full code for display.
+  const rowID=row=>key==='ieee'?(row.number||row.id).toUpperCase().replace(/\.R\d+$/,''):row.id
+  const revision=row=>key==='ieee'?Number((row.number||row.id).match(/\.R(\d+)$/i)?.[1]||0):0
+  const old=new Map()
+  for(const row of previous.rows||[]){
+    const id=rowID(row)
+    if(!old.has(id)||revision(row)>revision(old.get(id)))old.set(id,row)
+  }
   const fresh=new Map()
   let partial=!!snapshot.partial
   for(const p of pages){
@@ -46,17 +74,19 @@ export function mergePapers(key,previous,snapshot,now){
     assert(Array.isArray(rows))
     if(key==='ieee'&&!rows.length&&!p.empty)throw Error('partial')
     for(const raw of rows){
-      const row=rowFor(key,raw)
-      if(fresh.has(row.id))assert(fresh.get(row.id).title===row.title)
-      fresh.set(row.id,row)
+      const row=rowFor(key,raw),id=rowID(row),prior=fresh.get(id)
+      if(prior&&revision(prior)>revision(row))continue
+      if(prior&&revision(prior)===revision(row))assert(prior.title===row.title)
+      fresh.set(id,row)
     }
   }
   if(!fresh.size&&(old.size||partial))throw Error('partial')
   if(!profile&&key!=='elsevier'&&old.size&&fresh.size&&![...fresh.keys()].some(id=>old.has(id)))throw Error('account')
   const alerts=[], rows=[]
-  for(const row of fresh.values()){
-    const before=old.get(row.id)
-    old.delete(row.id)
+  for(const [id,row] of fresh){
+    const before=old.get(id)
+    old.delete(id)
+    if(before&&revision(before)>revision(row)){rows.push(before);partial=true;continue}
     const changed=before&&before.status!==row.status
     const reviews=before&&row.entries.some(e=>e.kind!=='作者回复'&&!before.entries.some(o=>o.id===e.id&&o.at===e.at&&o.detail===e.detail))
     const deadlines=before&&row.tasks.some(t=>!before.tasks.some(o=>o.label===t.label&&o.due===t.due))
@@ -65,7 +95,8 @@ export function mergePapers(key,previous,snapshot,now){
     if(!before||changed||counts)row.history.unshift({at:now,status:row.status,stats:row.stats})
     row.history=row.history.slice(0,80)
     row.manual=before?.manual||0
-    if(before&&partial&&!row.tasks.length)row.tasks=before.tasks
+    if(key==='ieee'&&before?.manualAfterAcceptance&&ieeeOutcome(row.status))row.manualAfterAcceptance=true
+    if(before&&partial&&!row.tasks.length&&!(key==='ieee'&&ieeeOutcome(row.status)))row.tasks=before.tasks
     if(before&&key==='openreview'&&before.entries.some(old=>!row.entries.some(e=>e.id===old.id))){
       partial=true
       row.entries=[...row.entries,...before.entries.filter(old=>!row.entries.some(e=>e.id===old.id))].sort((a,b)=>a.at-b.at)
@@ -160,8 +191,8 @@ export function reminders(s,now){
   }
   for(const x of s.subs)if(!x.muted)add('subs',x.id,x.name+' · 即将到期',x.due,[...s.last15?[15*minute]:[],hour,day])
   for(const id of s.pinned)for(const row of s.accounts[id]?.rows||[]){
-    if(finished(row)&&!row.manual&&!row.tasks.length)continue
-    for(const t of pending(row,now))add('papers',id+'-'+row.id+'-'+t.label,providers[id][0]+' · '+t.label+'截止',t.due,[hour,day,7*day])
+    if(finished(row,id)&&!row.manual&&!row.tasks.length)continue
+    for(const t of pending(row,now,id))add('papers',id+'-'+row.id+'-'+t.label,providers[id][0]+' · '+t.label+'截止',t.due,[hour,day,7*day])
   }
   for(const id of s.tracked){
     add('reset',id+'-routine',sources[id][0]+' · 自然重置',s.routines[id],[30*minute])

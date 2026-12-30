@@ -60,7 +60,7 @@ struct ReviewBoard: Codable {
         if !snapshot.tasksVerified { paper.tasks = old.tasks }
         change = paper.change(since: old, now: now)
       } else if !first && !snapshot.incremental {
-        change = paper.journalStatus.map(IEEEPortal.activity) ?? paper.decision?.kind ?? (paper.reviews.isEmpty ? .submitted : .review)
+        change = (paper.ieeeOutcome ?? paper.journalStatus).map(IEEEPortal.activity) ?? paper.decision?.kind ?? (paper.reviews.isEmpty ? .submitted : .review)
       }
       if let change {
         paper.unread = change
@@ -112,7 +112,7 @@ struct ReviewBoard: Codable {
       if let change, paper.current {
         let label = change.kind.label(lang)
         let title: String
-        if let status = paper.journalStatus {
+        if let status = paper.ieeeOutcome ?? paper.journalStatus {
           let stage = IEEEPortal.label(status, lang: lang)
           let update = change.kind == .review ? (zh ? "评审进度更新" : "Review progress") : (zh ? stage : label + " update")
           title = platform.rawValue + " · " + update

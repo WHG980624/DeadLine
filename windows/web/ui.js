@@ -1,5 +1,5 @@
 import {day,hour,minute,stamp,selectedZone,providers,sources,phases,current,phasesOf} from './model.js'
-import {finished,pending} from './tracking.js'
+import {finished,pending,ieeeOutcome} from './tracking.js'
 const icons={
   add:'M12 5v14M5 12h14',close:'m6 6 12 12M6 18 18 6',back:'m14 6-6 6 6 6',
   more:'M5 12h.1M12 12h.1M19 12h.1',down:'m6 9 6 6 6-6',up:'m6 15 6-6 6 6',
@@ -39,6 +39,16 @@ export const until=(t,n)=>{
 const translate=text=>({submitted:'已投稿','under review':'审稿中',accepted:'已录用',reject:'已拒稿',rejected:'已拒稿',
   withdrawn:'已撤稿','major revision':'大修','minor revision':'小修','with editor':'编辑处理中'})[text.toLowerCase()]||text
 
+function updateRow({status,tag}={},version){
+  const text=({checking:'正在检查…',current:'已是最新版本',failed:'检查失败',installing:'正在下载并校验…',
+    installFailed:'更新失败',available:'发现新版本 '+tag,manual:'发现新版本 '+tag})[status]||'DeadLine v'+version
+  let actions
+  if(status==='available')actions=btn('checkUpdate','重新检查','plain small')+btn('installUpdate','更新并重启','primary small')
+  else if(status==='manual')actions=btn('checkUpdate','重新检查','plain small')+btn('openRelease','查看发布页','plain small')
+  else if(status==='installFailed')actions=btn('openRelease','发布页','plain small')+btn('checkUpdate','重试','plain small')
+  else actions=btn('checkUpdate','检查更新','plain small','','',status==='checking'||status==='installing')
+  return '<div class="bar"><span role="status">'+esc(text)+'</span><div class="tools">'+actions+'</div></div>'
+}
 export function display(state,view,now){
   const {tab,selected,busy,startup}=view,z=selectedZone(state)
   const date=t=>stamp(t,z).slice(0,10),short=t=>date(t).slice(5).replace('-',' 月 ')+' 日'
@@ -53,6 +63,7 @@ export function display(state,view,now){
     top=`<div class="row">${ib('back','返回','back')}<h1>设置</h1></div>`
     const toggle=(k,t,v)=>`<label class="bar"><span>${t}</span><input type="checkbox" data-pref="${k}" ${v?'checked':''}></label>`
     main=`<div class="settings"><div class="card">
+      ${updateRow(view.update,view.version)}
       <label class="bar">显示时区<select class="grow" data-pref="zone"><option value="local" ${state.zone==='local'?'selected':''}>系统时间</option><option value="beijing" ${state.zone==='beijing'?'selected':''}>北京时间</option></select></label>
       ${toggle('startup','登录 Windows 时启动',startup)}${toggle('enabled','开启提醒',state.enabled)}
       ${toggle('early','会议提前 30 天提醒',state.early)}${toggle('last15','订阅到期前 15 分钟再提醒',state.last15)}
@@ -136,7 +147,7 @@ export function display(state,view,now){
       }else{
         if(acc.paused)main+=`<div class="bar card"><div class="grow sub">${message(acc.error)}</div>${btn('login','重新登录','plain',id)}</div>`
         const active=[],past=[]
-        const priority=row=>pending(row,now)[0]?.due||Infinity
+        const priority=row=>pending(row,now,id)[0]?.due||Infinity
         for(const row of [...acc.rows].sort((a,b)=>priority(a)-priority(b)||b.submitted-a.submitted)){
           const reviews=row.entries.filter(e=>e.kind==='评审'),scores=reviews.map(e=>e.detail).filter(Boolean)
           const info=id==='openreview'?(reviews.length?'评审 '+reviews.length+' 份'+(scores.length?' · '+scores.join(' / '):''):'暂无可见评审'):row.stats||row.number
@@ -144,16 +155,18 @@ export function display(state,view,now){
             ...row.entries.map(e=>({at:e.at,label:[e.kind,e.detail].filter(Boolean).join(' · ')}))]
           events.sort((x,y)=>y.at-x.at)
           const timeline=events.map(e=>`<div class="event">${esc(e.label)}${e.at?meta(fmt(e.at)):''}</div>`).join('')
-          const tasks=pending(row,now)
-          const dates=tasks.map(t=>stat((row.manual>now?'手动 · ':'')+t.label+'截止',fmt(t.due)+' · '+until(t.due,now),'active')).join('')
+          const outcome=id==='ieee'&&ieeeOutcome(row.status)
+          const tasks=pending(row,now,id)
+          const manual=row.manual>now&&(!outcome||row.manualAfterAcceptance)
+          const dates=tasks.map(t=>stat((manual?'手动 · ':'')+t.label+'截止',fmt(t.due)+' · '+until(t.due,now),'active')).join('')
           const datesExtra=row.notice?note('官网期限 · '+row.notice):''
-          const card=`<article class="card paper"><div class="bar"><div class="pub grow">${esc(row.publication)}</div>${badge(translate(row.status))}</div>
+          const card=`<article class="card paper"><div class="bar"><div class="pub grow">${esc(row.publication)}</div>${badge(outcome||translate(row.status))}</div>
             <h3>${esc(row.title)}</h3>${stat(info,row.submitted?fmt(row.submitted).split(' ')[0]+' 投稿':row.received)}
             ${dates||datesExtra?'<div class="divider">'+dates+datesExtra+'</div>':''}
             ${fold('paper-'+id+row.id,'进度记录',`<div class="timeline">${timeline}</div>
             ${row.manual&&row.manual<=now?meta('手动期限已过 · '+fmt(row.manual)):''}
-            ${btn('deadline',row.manual?'修改回复期限':'设置回复期限','small plain',row.id,'clock')}`)}</article>`
-          ;(finished(row)&&!tasks.length?past:active).push(card)
+            ${btn('deadline',((outcome?manual:row.manual)?'修改':'设置')+(outcome?'终稿期限':'回复期限'),'small plain',row.id,'clock')}`)}</article>`
+          ;(finished(row,id)&&!tasks.length?past:active).push(card)
         }
         main+=active.join('')+(past.length?fold('history-'+id,'历史记录  '+past.length,past.join('')):'')
         if(!acc.rows.length)main+=note('当前账号暂无可见投稿。')

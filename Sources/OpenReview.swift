@@ -71,6 +71,7 @@ struct ReplyDeadline: Codable, Equatable {
   var kind: ReviewActivity
   var date: Date
   var start: Date?
+  var setAfterAcceptance: Bool?
   var key: String { "\(kind.rawValue).\(Int(date.timeIntervalSince1970))" }
 
   func allottedDays(in zone: TimeZone) -> Int? {
@@ -102,11 +103,14 @@ struct ReviewPaper: Codable, Equatable, Identifiable {
   var platform: ReviewPlatform { sourcePlatform ?? (manuscriptID != nil ? .ieee : .openReview) }
   var journal: Bool { platform != .openReview }
   var journalStatus: String? { entries.last(where: { $0.kind == .journalStatus })?.detail }
+  var ieeeOutcome: String? {
+    platform == .ieee ? journalStatus.flatMap(IEEEPortal.publicationOutcome) : nil
+  }
 
   var shortName: String { venue + (number.map { " #\($0)" } ?? "") }
   var reviews: [ReviewEntry] { entries.filter { $0.kind == .review } }
   var decision: ReviewEntry? {
-    if let status = journalStatus {
+    if let status = ieeeOutcome ?? journalStatus {
       return IEEEPortal.isFinal(status) ? entries.last(where: { $0.kind == .journalStatus }) : nil
     }
     return entries.last { $0.kind == .decision || $0.kind == .withdrawn }
@@ -119,9 +123,32 @@ struct ReviewPaper: Codable, Equatable, Identifiable {
     return url.url!
   }
 
+  func manualDeadline(at now: Date) -> ReplyDeadline? {
+    guard let manual else { return nil }
+    guard ieeeOutcome != nil else { return manual }
+    // Keep the original reminder in the record. A pre-acceptance revision
+    // no longer needs an alert, but a final copy may still be due.
+    return manual.date > now && (manual.kind == .finalCopy || manual.setAfterAcceptance == true) ? manual : nil
+  }
+
+  var pendingNotice: String? {
+    guard current, let dueNotice else { return nil }
+    if ieeeOutcome != nil && (completed.contains("final-notice." + dueNotice) || manual?.kind == .finalCopy || manual?.setAfterAcceptance == true) {
+      return nil
+    }
+    return dueNotice
+  }
+
   func deadline(at now: Date) -> ReplyDeadline? {
-    if let manual { return manual }
+    if let manual = manualDeadline(at: now) { return manual }
     return current ? tasks.first { $0.date > now && !completed.contains($0.key) } : nil
+  }
+
+  func belongsInHistory(at now: Date, focus: UUID?) -> Bool {
+    if ieeeOutcome != nil {
+      return deadline(at: now) == nil && pendingNotice == nil
+    }
+    return unread == nil && route != focus && (!current || decision != nil) && deadline(at: now) == nil
   }
 
   func status(at now: Date, lang: AppLanguage) -> String {
@@ -129,7 +156,7 @@ struct ReviewPaper: Codable, Equatable, Identifiable {
       if due.date <= now { return lang.isChinese ? "已到期" : "Past due" }
       return lang.isChinese ? "待" + (due.kind == .rebuttal ? "回复" : due.kind.label(lang)) : due.kind.label(lang)
     }
-    if let status = journalStatus { return IEEEPortal.label(status, lang: lang) }
+    if let status = journalStatus { return IEEEPortal.label(lang.isChinese ? ieeeOutcome ?? status : status, lang: lang) }
     if let result = decision {
       return result.detail.isEmpty ? result.kind.label(lang) : result.detail
     }
@@ -143,7 +170,7 @@ struct ReviewPaper: Codable, Equatable, Identifiable {
   func change(since old: Self, now: Date) -> ReviewActivity? {
     if journal, let status = journalStatus,
        status != old.journalStatus || manuscriptID != old.manuscriptID || dueNotice != old.dueNotice {
-      return IEEEPortal.activity(status)
+      return IEEEPortal.activity(ieeeOutcome ?? status)
     }
     if let current = reviewProgress, let prior = old.reviewProgress, current.changed(from: prior) { return .review }
     let changed = entries.filter { entry in

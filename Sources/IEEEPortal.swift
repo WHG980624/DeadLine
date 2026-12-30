@@ -16,6 +16,23 @@ enum IEEEPortal {
     allows(url) && url?.host == dashboard.host && url?.path == dashboard.path
   }
 
+  // Match complete author decisions, never a reviewer accepting an invitation,
+  // a conditional decision, or a request to upload final files.
+  static func publicationOutcome(_ status: String) -> String? {
+    let value = status.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+      .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+      .replacingOccurrences(of: #"^(?:manuscript|article|paper|submission) (?:has been |is )?|^decision:\s*"#,
+                            with: "", options: .regularExpression)
+    switch value {
+    case "published", "published online", "已发表": return "Published"
+    case "in production", "出版中": return "In Production"
+    case "录用", "已录用", "已接收", "已接受": return "Accepted"
+    default:
+      let accepted = #"^accept(?:ed)?(?: (?:for publication|as is|for early access)|(?:\s*[-–—,:]\s*| \()(?:in production|final files (?:submitted|received)|early access|final|oral|poster|spotlight)\)?)?\.?$"#
+      return value.range(of: accepted, options: .regularExpression) == nil ? nil : "Accepted"
+    }
+  }
+
   static func isFinal(_ value: String) -> Bool {
     let s = value.lowercased()
     return ["accepted", "rejected", "declined", "withdrawn", "published", "replaced", "in production"].contains(s)
@@ -119,7 +136,7 @@ enum IEEEPortal {
                               entries: events, manuscriptID: c.code)
       if let text = c.due, !text.isEmpty {
         if let date = preciseDate(text) {
-          let kind: ReviewActivity = activity(c.status) == .finalCopy ? .finalCopy : .revision
+          let kind: ReviewActivity = activity(c.status) == .finalCopy || publicationOutcome(c.status) != nil ? .finalCopy : .revision
           paper.tasks = [ReplyDeadline(kind: kind, date: date, start: nil)]
         } else { paper.dueNotice = String(text.prefix(90)) }
       }
@@ -185,7 +202,7 @@ enum IEEEPortal {
     if (!code || !/^[a-z0-9][\w./-]{1,89}$/i.test(code)) return null;
     const dateLabel = /^(created|received|submitted on|date submitted|last modified|submitted date|submission date)\s*:?$/i;
     const headings = all(element,'h1,h2,h3,h4,h5,[role=heading]').map(label);
-    const standard = /^(?:submitted(?: for review)?|under (?:peer )?review|in (?:peer )?review|peer review|with editor|awaiting .+|decision (?:pending|in process|made)|in revision|revisions? (?:requested|required)|(?:major|minor) revision.*|accepted.*|reject.*|published|withdrawn|declined|in production|final files|returned to author)$/i;
+    const standard = /^(?:submitted(?: for review)?|under (?:peer )?review|in (?:peer )?review|peer review|with editor|awaiting .+|decision (?:pending|in process|made)|in revision|revisions? (?:requested|required)|(?:major|minor) revision.*|(?:manuscript |article |paper |submission )?accept(?:ed)?(?:\b.*)?|reject.*|published|withdrawn|declined|in production|final files|returned to author)$/i;
     const status = field(lines,/^(?:(?:current|submission|paper|article|manuscript) )?status\s*(?::\s*|$)/i)
       || lines.find(x=>standard.test(x)) || headings.find(x=>x!==code && !author.test(x) && !/^IEEE\b/i.test(x));
     if (!status || status.length>96 || /^(?:draft|not submitted|awaiting submission|start submission)$/i.test(status)) return null;

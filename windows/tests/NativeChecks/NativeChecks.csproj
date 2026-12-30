@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Platform.cs" Link="Platform.cs" />
+    <Compile Include="../../ReleaseUpdate.cs" Link="ReleaseUpdate.cs" />
   </ItemGroup>
 </Project>

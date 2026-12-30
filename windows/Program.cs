@@ -15,6 +15,12 @@ internal static class Program
     private static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.FirstOrDefault() == "--finish-release") {
+            try {
+                ReleaseUpdate.Finish(args, message => MessageBox.Show(message,"DeadLine"));
+                return 0;
+            } catch { return 1; } // the parent reports preflight failures
+        }
         bool smoke = args.Contains("--smoke-test");
         // Retain the original mutex name so an older process cannot write to the same profile.
         using var single = new Mutex(true, @"Local\DeadLine.Windows.Preview" + (smoke ? ".Test" : ""), out bool first);
@@ -56,6 +62,8 @@ internal sealed class Desktop : Form
     readonly string root;
     readonly bool smoke;
     bool allowQuit, suspended, locked, ready, startingHidden;
+    bool updating;
+    ReleaseUpdate? pendingUpdate;
     protected override bool ShowWithoutActivation => startingHidden;
     string? target;
     readonly PortalService portals;
@@ -261,6 +269,8 @@ internal sealed class Desktop : Form
                     break;
                 case "ready":
                     ready = true;
+                    if (!smoke && Environment.GetCommandLineArgs() is [_, "--cleanup-release", var releaseId])
+                        _ = ReleaseUpdate.ConfirmStarted(releaseId);
                     if (target != null) Post(new { type = "open", section=target });
                     if (smoke) {
                         Result = data.GetBoolean() && Vault.Read(root, "state") != null ? 0 : 4;
@@ -274,6 +284,36 @@ internal sealed class Desktop : Form
                     break;
                 case "save": Vault.Write(root, "state", data.GetRawText()); break;
                 case "startup": value = AutoRun(data.GetBoolean()); break;
+                case "checkUpdate":
+                    if (updating || !Visible || !Available()) throw new UserIssue("busy");
+                    pendingUpdate = null;
+                    updating = true;
+                    try {
+                        pendingUpdate = await ReleaseUpdate.Check();
+                        value = new { status = pendingUpdate == null ? "current" :
+                            pendingUpdate.Digest == null ? "manual" : "available", tag = pendingUpdate?.Tag };
+                    } finally { updating=false; }
+                    break;
+                case "openRelease":
+                    if (!Visible || pendingUpdate == null) throw new UserIssue("unsupported");
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pendingUpdate.Page) { UseShellExecute=true });
+                    break;
+                case "installUpdate":
+                    if (updating || !Visible || !Available() || pendingUpdate?.Digest == null ||
+                        data.GetString() != pendingUpdate.Tag) throw new UserIssue("busy");
+                    updating=true;
+                    try {
+                        var confirm = MessageBox.Show(this,
+                            $"将从 GitHub Releases 下载 DeadLine {pendingUpdate.Tag}，更新后自动重启。本机记录会保留。\n\n现在更新吗？",
+                            "更新 DeadLine", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                        if (confirm == DialogResult.Yes) {
+                            await pendingUpdate.StartInstall();
+                            BeginInvoke(Quit);
+                            return;
+                        }
+                        value=false;
+                    } finally { updating=false; }
+                    break;
                 case "feed":
                     if (!Available()) throw new UserIssue("paused");
                     value = await PublicFeed.Read(data.GetString()!);

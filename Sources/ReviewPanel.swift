@@ -255,24 +255,32 @@ struct ReviewPanel: View {
             .font(.callout).foregroundStyle(.secondary).padding(.vertical, 14)
             .frame(maxWidth: .infinity).cardSurface()
         } else {
-          let active = ordered(board.papers.filter { $0.unread != nil || $0.route == monitor.focus || ($0.current && $0.decision == nil) || $0.deadline(at: store.now) != nil })
-          let history = ordered(board.papers.filter { $0.unread == nil && $0.route != monitor.focus && (!$0.current || $0.decision != nil) && $0.deadline(at: store.now) == nil })
+          let groups = Dictionary(grouping: board.papers) { $0.belongsInHistory(at: store.now, focus: monitor.focus) }
+          let active = ordered(groups[false] ?? [])
+          let history = ordered(groups[true] ?? [])
           ForEach(active) { paper in ReviewCard(store: store, paper: paper) }
           if !history.isEmpty {
+            let focused = history.contains { $0.route == monitor.focus }
+            let expanded = showHistory || active.isEmpty || focused
             Button {
-              showHistory.toggle()
+              if focused { monitor.focus = nil }
+              showHistory = !expanded
             } label: {
               HStack {
                 Text(t("历史记录", "History"))
                 Text("\(history.count)").monospacedDigit()
+                if !expanded && history.contains(where: { $0.unread != nil }) {
+                  Circle().fill(Palette.accent).frame(width: 6, height: 6)
+                    .accessibilityLabel(t("未读更新", "Unread update"))
+                }
                 Spacer()
-                Image(systemName: (showHistory || active.isEmpty) ? "chevron.down" : "chevron.right")
+                Image(systemName: expanded ? "chevron.down" : "chevron.right")
               }
               .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
               .padding(.horizontal, 6).contentShape(Rectangle())
             }
             .buttonStyle(.plain).disabled(active.isEmpty)
-            if showHistory || active.isEmpty {
+            if expanded {
               ForEach(history) { paper in ReviewCard(store: store, paper: paper) }
             }
           }
@@ -464,7 +472,7 @@ private struct ReviewCard: View {
         .foregroundStyle(urgency).padding(8)
         .background(urgency.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
       }
-      if let text = paper.dueNotice, paper.manual == nil, paper.current {
+      if let text = paper.pendingNotice, paper.manualDeadline(at: store.now) == nil {
         Text(zh ? "官网期限 · \(text)  请按邮件补全时间" : "Due · \(text)  Confirm the time in your email")
           .font(Palette.RowFont.detail).foregroundStyle(Palette.warning)
           .fixedSize(horizontal: false, vertical: true)
@@ -477,7 +485,7 @@ private struct ReviewCard: View {
     VStack(alignment: .leading, spacing: 8) {
       Divider()
       if let due {
-        let source = paper.manual == nil ? paper.platform.rawValue : (zh ? "手动设置" : "Manual")
+        let source = paper.manualDeadline(at: store.now) == nil ? paper.platform.rawValue : (zh ? "手动设置" : "Manual")
         HStack {
           Text(source)
           if let days = due.allottedDays(in: store.displayTimeZone) {
@@ -486,14 +494,15 @@ private struct ReviewCard: View {
           Spacer()
           Button(zh ? "标记已完成" : "Mark done") {
             monitor.edit(paper.route) { draft in
-              let key = draft.manual == nil ? due.key : draft.tasks.first(where: { $0.kind == due.kind })?.key
+              let key = draft.manualDeadline(at: store.now) == nil ? due.key : draft.tasks.first(where: { $0.kind == due.kind })?.key
               if let key { draft.completed.insert(key) }
+              if draft.ieeeOutcome != nil, let text = draft.dueNotice { draft.completed.insert("final-notice." + text) }
               draft.manual = nil
             }
             store.onChange?()
           }.buttonStyle(.link)
         }.foregroundStyle(.secondary)
-      } else if paper.dueNotice == nil {
+      } else if paper.pendingNotice == nil {
         Text(zh ? "暂无待办期限，可按通知邮件补录。" : "No pending deadline. You can add one from your email.")
           .foregroundStyle(.secondary)
       }

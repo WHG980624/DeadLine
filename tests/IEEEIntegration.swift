@@ -117,7 +117,45 @@ import UserNotifications
     var accepted = resubmission
     accepted.status = "Accepted"
     try check(await sync([accepted],minutes:110) && monitor.board.papers[0].decision?.detail == "Accepted", "final decision on latest revision")
+    let result = monitor.board.papers[0]
+    try check(result.unread == .decision && result.belongsInHistory(at: time, focus: nil) &&
+              result.belongsInHistory(at: time, focus: result.route) && result.manual == manual && result.deadline(at: time) == nil,
+              "acceptance moves to history even if unread, focused or carrying an old revision deadline")
+    let decisionAlert = monitor.board.events(now: time, lang: .zhHans, zone: Shixu.beijing)
+    try check(decisionAlert.count == 1 && decisionAlert.first?.title == "IEEE · 已录用" &&
+              decisionAlert.first?.reviewRoute == result.route && decisionAlert.first?.coveredDeadline == nil,
+              "archived acceptance keeps its notification route without a stale deadline")
+    var archived = result
+    archived.unread = nil
+    try check(archived.belongsInHistory(at: time, focus: result.route) &&
+              archived.belongsInHistory(at: time.addingTimeInterval(30 * 86400), focus: nil), "read decisions stay archived")
+    archived.manual = ReplyDeadline(kind: .finalCopy, date: exact, start: nil)
+    try check(!archived.belongsInHistory(at: time, focus: nil) && archived.deadline(at: time)?.kind == .finalCopy,
+              "a pending final submission stays visible")
+    for status in ["Accepted for Publication", "MANUSCRIPT ACCEPTED", "Accept", "Article Accepted", "已录用", "In Production", "Published"] {
+      var card = accepted
+      card.status = status
+      let record = try IEEEPortal.papers([card], at: time)[0]
+      try check(record.belongsInHistory(at: time, focus: nil) && record.decision?.detail == status && record.journalStatus == status,
+                "archive explicit IEEE outcome: \(status)")
+    }
+    for status in ["Accepted (Final Files)", "Accept with minor revisions", "Reviewer Accepted", "Decision Made", "Awaiting Decision"] {
+      var card = accepted
+      card.status = status
+      let record = try IEEEPortal.papers([card], at: time)[0]
+      try check(!record.belongsInHistory(at: time, focus: nil), "do not infer unconditional acceptance: \(status)")
+    }
+    var files = accepted
+    files.due = ISO8601DateFormatter().string(from: exact)
+    let duePaper = try IEEEPortal.papers([files], at: time)[0]
+    try check(!duePaper.belongsInHistory(at: time, focus: nil) && duePaper.deadline(at: time)?.kind == .finalCopy,
+              "a site-provided final-file deadline still surfaces")
+    files.due = "30 January 2027"
+    var undated = try IEEEPortal.papers([files], at: time)[0]
+    undated.completed.insert(manual.key)
+    try check(!undated.belongsInHistory(at: time, focus: nil), "an old revision cannot complete a new date-only final-file request")
     let loaded = ReviewMonitor(root: root,platform:.ieee)
+    try check(loaded.board.papers.first?.belongsInHistory(at: time, focus: nil) == true, "archive classification survives restart")
     try check(loaded.board.papers == monitor.board.papers && ReviewMonitor(root:root).board.papers.isEmpty,
               "independent persistent IEEE and OpenReview stores")
     let checkedAt = time.addingTimeInterval(110*60)

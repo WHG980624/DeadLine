@@ -41,7 +41,7 @@ async function run(browser){
  const p=await browser.newPage({viewport:{width:406,height:566},deviceScaleFactor:2,timezoneId:'Asia/Shanghai',locale:'zh-CN'})
  p.setDefaultTimeout(4200)
  const errors=[],alerts=[],calls=[]
- let state=null,broken=false
+ let state=null,broken=false,updateStatus='available',installTag=null
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await p.route('**/*',route=>{
@@ -63,6 +63,8 @@ async function run(browser){
     value=file&&data!=='conf'?JSON.parse(fs.readFileSync(file)):feeds[data]
   }
   if(op==='startup')value=data
+  if(op==='checkUpdate')value={status:updateStatus,tag:'v1.2.3'}
+  if(op==='installUpdate'){installTag=data;value=false}
   if(op==='notify'){alerts.push(data);value=true}
   return {id,value}
  })
@@ -94,7 +96,17 @@ async function run(browser){
     await p.locator('main .paper').first().waitFor()
     assert.doesNotMatch(await body(),/上次同步|每天检查|Private reviewer/)
     console.log('PASS add and read',id)
-    if(id==='ieee')await capture('papers')
+    if(id==='ieee'){
+      await capture('papers')
+      results.ieee.cards[0].status='Accepted for Publication'
+      await act('refresh','ieee')
+      const history=p.locator('details[data-key="history-ieee"]')
+      await history.locator('summary').first().click()
+      await history.getByText('已录用',{exact:true}).waitFor()
+      await history.getByText('进度记录').click()
+      await history.getByText('Accepted for Publication',{exact:false}).waitFor()
+      console.log('PASS IEEE accepted manuscript in history with original decision')
+    }
   }
   await act('all');await p.locator('dialog [data-act=platform][data-id=openreview]').click()
   await capture('all-platforms')
@@ -114,10 +126,19 @@ async function run(browser){
   await act('routine','codex');await p.fill('dialog input[name=due]',iso(2).slice(0,16));await save();await verify('自然重置')
   broken=true;await act('refresh','reset');await verify('显示已有记录')
   broken=false;await act('refresh','reset');await act('settings');await verify('Windows '+version);await act('test')
+  assert.ok(!calls.includes('checkUpdate'))
+  await act('checkUpdate');await verify('更新并重启');assert.ok(!calls.includes('installUpdate'))
+  await act('installUpdate');await verify('更新并重启')
+  assert.equal(installTag,'v1.2.3')
+  updateStatus='current'
   await act('back');await p.reload();await verify('DemoConf');await act('tab','reset');await verify('自然重置')
   await act('tab','papers');await act('all');await p.locator('dialog [data-act=platform][data-id=openreview]').click();await verify('手动')
   await p.setViewportSize({width:355,height:440});await p.emulateMedia({colorScheme:'dark'});await capture('narrow')
-  await act('settings');await capture('settings');await act('back');await p.keyboard.press('Escape')
+  await act('settings');await capture('settings')
+  assert.equal(calls.filter(x=>x==='checkUpdate').length,1)
+  await act('checkUpdate');await verify('已是最新版本')
+  console.log('PASS no automatic update, manual check, available, cancel and current')
+  await act('back');await p.keyboard.press('Escape')
   await p.waitForTimeout(80)
   assert.ok(calls.includes('hide'));assert.ok(alerts.some(x=>x.title.includes('通知测试')))
   assert.deepEqual(errors,[])
