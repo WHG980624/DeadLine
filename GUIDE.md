@@ -10,15 +10,21 @@
 
 ### Windows 11 x64
 
-1. [下载 Windows 版 1.0.0](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip)，完整解压 ZIP，保留所有子文件夹。双击 `DeadLine.exe`。程序已包含 .NET，需使用 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+1. [下载 Windows 版 1.0.1](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip)，完整解压 ZIP，保留所有子文件夹。双击 `DeadLine.exe`。程序已包含 .NET，需使用 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
 2. 点击任务栏时钟旁的绿色图标展开小窗。图标可能位于「显示隐藏的图标」中。再次点击、点窗外或按 Esc 收起，右键打开设置或退出。
 3. 在「投稿进度」点「＋」添加平台，在官网登录后点「同步投稿」。其他操作见 [Windows 版使用说明](windows/README.md)。
 
 ### macOS 15 及以上
 
-1. [下载 Mac 版 1.0.0](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg)，打开 DMG，将 DeadLine 拖入「应用程序」。也可[从源码构建](#从源码构建)。
+1. [下载 Mac 版 1.0.1](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg)，打开 DMG，将 DeadLine 拖入「应用程序」。也可[从源码构建](#从源码构建)。
 2. 打开 DeadLine，允许发送通知。点击菜单栏的沙漏，首次使用时四个页面都没有预设内容。「会议」「订阅」和「额度重置」点「＋」添加，「投稿进度」直接选平台。
 3. 提醒需要 DeadLine 在后台运行。如需开机自动启动，先将应用移到「应用程序」文件夹，再到设置里开启。
+
+### 更新 DeadLine
+
+在「设置」中点「检查更新」。有新版本时，点「更新并重启」并确认。DeadLine 会从 GitHub Releases 下载对应系统的安装包，校验后再安装。应用只在你点击时检查版本。
+
+如果当前版本没有这个按钮，或只能打开发布页，请先从 [GitHub Releases](https://github.com/WHG980624/DeadLine/releases/latest) 手动安装新版。
 
 以下章节以 Mac 版为例。
 
@@ -43,7 +49,9 @@
 - **Elsevier** 需要先在官网填写稿号和通讯作者英文姓名。看到查询结果后，点「同步投稿」保存这篇稿件。
 - **Microsoft CMT、Springer Nature、Taylor & Francis 和 Wiley** 在作者页面同步稿件。部分平台在应用内仍标有「试用」。
 
-DeadLine 运行时每隔 24 小时检查一次。想随时查看，可以点「立即同步」。如果邮件里另有回复或返修期限，展开稿件，点「添加回复期限」。截止前 7 天、1 天和 1 小时会收到提醒。
+DeadLine 运行时每隔 24 小时同步一次投稿进度。想随时查看，可以点「立即同步」。如果邮件里另有回复或返修期限，展开稿件，点「添加回复期限」。截止前 7 天、1 天和 1 小时会收到提醒。
+
+IEEE 稿件录用后会移到「历史记录」，录用通知照常发送。如果还要交终稿，稿件会留在进行中，方便你查看截止时间。
 
 「从投稿栏移除」会暂停检查和提醒，保留登录状态和记录。「断开连接」会清除该平台在本机的登录会话、投稿记录和手动添加的期限。两种操作都不影响官网的稿件。
 

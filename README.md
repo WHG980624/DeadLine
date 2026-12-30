@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.0"></a>&nbsp;
-  <a href="windows/README.md"><img src="assets/readme/windows.svg" width="142" alt="Windows 11 x64 · v1.0.0"></a>&nbsp;
+  <a href="GUIDE.md#初次使用"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.1"></a>&nbsp;
+  <a href="windows/README.md"><img src="assets/readme/windows.svg" width="142" alt="Windows 11 x64 · v1.0.1"></a>&nbsp;
   <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>
 </p>
 
@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-zh.svg" alt="下载 DeadLine 1.0.0 macOS 通用版"></picture></a>&nbsp;
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-zh.svg" alt="下载 DeadLine 1.0.0 Windows 11 x64 版"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-zh.svg" alt="下载 DeadLine 1.0.1 macOS 通用版"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-zh.svg" alt="下载 DeadLine 1.0.1 Windows 11 x64 版"></picture></a>&nbsp;
   <a href="GUIDE.md"><img src="assets/readme/guide-zh.svg" width="114" alt="阅读 DeadLine 使用指南"></a>
 </p>
 
@@ -136,9 +136,9 @@ DeadLine 每 24 小时检查一次投稿进度，有更新时发出通知。也�
 
 ## 开始使用
 
-**[macOS 15 及以上](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-1.0.0-macOS.dmg)**　支持 Apple 芯片和 Intel 芯片。打开 DMG，把 **DeadLine.app** 拖入「应用程序」。启动后允许通知，点击菜单栏右上角的沙漏。
+**[macOS 15 及以上](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg)**　支持 Apple 芯片和 Intel 芯片。打开 DMG，把 **DeadLine.app** 拖入「应用程序」。启动后允许通知，点击菜单栏右上角的沙漏。
 
-**[Windows 11 x64](https://github.com/WHG980624/DeadLine/releases/download/v1.0.0/DeadLine-Windows-x64.zip)**　完整解压 ZIP，双击 **DeadLine.exe**，点击任务栏时钟旁的绿色日历。Windows 版尚未签名，需要 WebView2 运行时。
+**[Windows 11 x64](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip)**　完整解压 ZIP，双击 **DeadLine.exe**，点击任务栏时钟旁的绿色日历。Windows 版尚未签名，需要 WebView2 运行时。
 
 初次打开时，四个页面都是空的。点「＋」添加会议、订阅或额度重置平台。要跟踪稿件，请在「投稿进度」选择平台。
 

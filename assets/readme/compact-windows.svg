@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="142" height="26" viewBox="0 0 142 26" role="img" aria-labelledby="title description">
-  <title id="title">Windows 11 x64 · v1.0.0</title>
+  <title id="title">Windows 11 x64 · v1.0.1</title>
   <desc id="description">DeadLine for Windows 11, x64</desc>
   <rect width="142" height="26" rx="7" fill="#3E4746"/>
   <path d="M86 0h49a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7H86Z" fill="#345675"/>
   <g fill="#FFF" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Helvetica Neue,Arial,sans-serif" font-weight="600" text-anchor="middle" font-size="11.2" letter-spacing=".38">
     <text x="43" y="17">Windows 11</text>
-    <text x="114" y="17">v1.0.0</text>
+    <text x="114" y="17">v1.0.1</text>
   </g>
 </svg>
