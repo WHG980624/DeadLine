@@ -10,13 +10,13 @@
 
 ### Windows 11 x64
 
-1. [Download DeadLine 1.0.1 for Windows](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip), extract all files from the ZIP archive, and run `DeadLine.exe`. The download includes .NET. You’ll also need the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The Windows interface is in Simplified Chinese.
+1. [Download DeadLine 1.0.2 for Windows](https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-Windows-x64.zip), extract all files from the ZIP archive, and run `DeadLine.exe`. The download includes .NET. You’ll also need the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The Windows interface is in Simplified Chinese.
 2. Click the green DeadLine icon in the system tray to open the panel. If you don’t see it, click the arrow next to the clock. To close the panel, press Esc, click outside it, or click the icon again. Right-click the icon for settings or to quit.
 3. To track a submission, open **投稿进度** (Papers), click **+**, and choose a platform. Follow the instructions on the platform’s website, then click **同步投稿** (Sync submissions). See the [Windows guide in Chinese](windows/README.md) for details.
 
 ### macOS 15 and later
 
-1. [Download DeadLine 1.0.1 for Mac](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg), open the DMG, and drag DeadLine to the Applications folder. You can also [build from source](#build-from-source).
+1. [Download DeadLine 1.0.2 for Mac](https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-1.0.2-macOS.dmg), open the DMG, and drag DeadLine to the Applications folder. You can also [build from source](#build-from-source).
 2. Open DeadLine, allow notifications, and click the hourglass in the menu bar. All four tabs start empty. Click **+** in **Conferences**, **Subscriptions**, or **Resets** to add an item. In **Papers**, choose a submission platform.
 3. Keep DeadLine running to receive reminders. To start it automatically when you sign in, turn on **Launch at Login** in Settings.
 
@@ -60,6 +60,8 @@ Open **Papers** and choose a submission platform. To add another platform later,
 | **Wiley** | Open **My dashboard**. |
 
 While DeadLine is running, it checks your submissions every 24 hours. Click **Sync now** to check sooner.
+
+On Mac, if IEEE sign-in takes longer than usual or the network connection drops, DeadLine keeps your last synced submissions and shows when it will try again. If IEEE requests verification, click **Open site** to complete it. You’ll still need to sign in again if your session expires.
 
 When IEEE accepts a paper, DeadLine sends a notification and moves the paper to **History**. If you still need to submit final files, the paper stays in the active list.
 

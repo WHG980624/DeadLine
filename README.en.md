@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.1"></a>&nbsp;
-  <a href="windows/README.md"><img src="assets/readme/windows.svg" width="142" alt="Windows 11 x64 · v1.0.1"></a>&nbsp;
+  <a href="GUIDE.en.md#installation"><img src="assets/readme/mac.svg" width="142" alt="macOS 15+ · v1.0.2"></a>&nbsp;
+  <a href="windows/README.md"><img src="assets/readme/windows.svg" width="142" alt="Windows 11 x64 · v1.0.2"></a>&nbsp;
   <a href="LICENSE"><img src="assets/readme/license.svg" width="148" alt="DeadLine License 1.0 · No Claude"></a>
 </p>
 
@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-en.svg" alt="Download DeadLine 1.0.1 for macOS"></picture></a>&nbsp;
-  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-en.svg" alt="Download DeadLine 1.0.1 for Windows 11 x64"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-1.0.2-macOS.dmg"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-mac.svg"><img src="assets/readme/download-en.svg" alt="Download DeadLine 1.0.2 for macOS"></picture></a>&nbsp;
+  <a href="https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-Windows-x64.zip"><picture><source media="(max-width: 620px)" srcset="assets/readme/compact-download-windows.svg"><img src="assets/readme/download-windows-en.svg" alt="Download DeadLine 1.0.2 for Windows 11 x64"></picture></a>&nbsp;
   <a href="GUIDE.en.md"><img src="assets/readme/guide-en.svg" width="114" alt="Open the DeadLine user guide"></a>
 </p>
 
@@ -136,9 +136,9 @@ DeadLine pauses checks while your computer is locked or asleep. When you return,
 
 ## Quick start
 
-**[macOS 15 or later](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-1.0.1-macOS.dmg)** · Open the DMG and drag **DeadLine** to the **Applications** folder. Launch the app, allow notifications, and click the hourglass in the menu bar. DeadLine runs on Macs with Apple silicon or Intel processors.
+**[macOS 15 or later](https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-1.0.2-macOS.dmg)** · Open the DMG and drag **DeadLine** to the **Applications** folder. Launch the app, allow notifications, and click the hourglass in the menu bar. DeadLine runs on Macs with Apple silicon or Intel processors.
 
-**[Windows 11 x64](https://github.com/WHG980624/DeadLine/releases/download/v1.0.1/DeadLine-Windows-x64.zip)** · Extract the ZIP archive, run **DeadLine.exe**, and click the green icon in the system tray. The app is unsigned and requires the Microsoft Edge WebView2 Runtime. The interface is in Simplified Chinese.
+**[Windows 11 x64](https://github.com/WHG980624/DeadLine/releases/download/v1.0.2/DeadLine-Windows-x64.zip)** · Extract the ZIP archive, run **DeadLine.exe**, and click the green icon in the system tray. The app is unsigned and requires the Microsoft Edge WebView2 Runtime. The interface is in Simplified Chinese.
 
 All four tabs start empty. Use **+** in **Conferences**, **Subscriptions**, or **Resets** to add an item. To track a submission on Mac, choose a platform in **Papers**. On Windows, click **+** in **投稿进度** (Papers).
 
