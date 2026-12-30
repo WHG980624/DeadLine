@@ -249,7 +249,17 @@ struct ReviewPanel: View {
         if let issue = monitor.issue { problem(issue) }
       } else {
         accountBar
-        if let issue = monitor.issue, issue != .partial { problem(issue) }
+        if let retry = board.ieeeRetryAt, monitor.issue == .network || monitor.issue == .limited {
+          if !monitor.busy {
+            let time = Shixu.dateText(retry, "MM.dd HH:mm", timeZone: store.displayTimeZone)
+            let hint = retry > store.now
+              ? t("同步未完成，将于 \(time) 自动重试", "Sync paused. Retrying at \(time).")
+              : t("同步未完成，等待自动重试", "Waiting to retry sync.")
+            Label(hint, systemImage: "clock.arrow.circlepath")
+              .font(Palette.RowFont.caption).foregroundStyle(.secondary)
+              .padding(.horizontal, 6).padding(.vertical, 3)
+          }
+        } else if let issue = monitor.issue, issue != .partial { problem(issue) }
         if board.papers.isEmpty {
           Text(t("当前账号下没有可见的 \(name) 投稿。", "No \(name) submissions visible for this account."))
             .font(.callout).foregroundStyle(.secondary).padding(.vertical, 14)
@@ -328,7 +338,7 @@ struct ReviewPanel: View {
       Image(systemName: "exclamationmark.circle")
       Text(issue.text(store.lang, platform: monitor.platform)).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
-      if [.signIn,.verify,.differentAccount,.authorPage].contains(issue), board.account != nil {
+      if [.signIn,.verify,.differentAccount,.authorPage].contains(issue) || (ieee && board.reauthenticate), board.account != nil {
         Button(t("前往官网", "Open site")) { showSite() }.buttonStyle(QuietButton())
       }
     }

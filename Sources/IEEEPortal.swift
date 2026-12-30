@@ -1,8 +1,8 @@
 import Foundation
 import WebKit
 
-// Only inspect the author's rendered dashboard. No cookies, login inputs, hidden
-// application state, reviewer queues, or third-party tracking URLs are collected.
+// Read manuscripts only on the author's dashboard. Sign-in detection checks for
+// visible controls, never their values, cookies, tokens or hidden application state.
 enum IEEEPortal {
   static let dashboard = URL(string: "https://publishingportal.ieee.org/app/dashboard")!
   static let login = URL(string: "https://publishingportal.ieee.org/app/login")!
@@ -15,6 +15,40 @@ enum IEEEPortal {
   static func isDashboard(_ url: URL?) -> Bool {
     allows(url) && url?.host == dashboard.host && url?.path == dashboard.path
   }
+
+  // A trip through the identity provider is normal even with a valid session.
+  // Wait for redirects, then require the same visible prompt on a settled page.
+  enum Prompt: String {
+    case signIn, verify
+    var issue: OpenReviewIssue { self == .verify ? .verify : .signIn }
+  }
+
+  struct PromptCheck {
+    private var last: Prompt?
+    private var count = 0
+    mutating func observe(_ prompt: Prompt?) -> OpenReviewIssue? {
+      count = prompt == last ? count + 1 : 1
+      last = prompt
+      return count >= 6 ? prompt?.issue : nil
+    }
+  }
+
+  static let visiblePrompt = #"""
+  if (window !== window.top || location.protocol !== 'https:' || document.readyState !== 'complete') return null;
+  const visible = el => el.getClientRects().length > 0 &&
+    !el.closest('[hidden],[aria-hidden=true],[inert]') &&
+    el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+  const has = q => [...document.querySelectorAll(q)].some(visible);
+  if (has('main[aria-busy=true], [role=progressbar], mat-spinner')) return null;
+  if (has('input[autocomplete~="one-time-code"],iframe[title*="challenge" i],input[name="otp" i]')) return 'verify';
+  if (has('input[type=password]:enabled,input[autocomplete~="username"]:enabled')) return 'signIn';
+  // The portal may present a single SSO button before redirecting to IEEE.
+  if (location.hostname === 'publishingportal.ieee.org' && /^\/app\/login\/?$/.test(location.pathname) &&
+      [...document.querySelectorAll('button:enabled, a[href], [role=button]')].some(el =>
+        visible(el) && /^(?:sign in|log in|login)(?: (?:with|to|using) (?:your )?(?:an )?ieee(?: account)?)?$/i.test(el.innerText.trim())))
+    return 'signIn';
+  return null;
+  """#
 
   // Match complete author decisions, never a reviewer accepting an invitation,
   // a conditional decision, or a request to upload final files.

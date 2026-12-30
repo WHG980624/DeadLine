@@ -1,6 +1,6 @@
 # DeadLine for Windows
 
-DeadLine 1.0.1 适用于 Windows 11 x64，界面为简体中文。点击任务栏时钟旁的绿色图标，就能查看下一项截稿时间、稿件状态、订阅续费日和 AI 额度重置公告。详见[快速上手](START-HERE.txt)。
+DeadLine 1.0.2 适用于 Windows 11 x64，界面为简体中文。点击任务栏时钟旁的绿色图标，就能查看下一项截稿时间、稿件状态、订阅续费日和 AI 额度重置公告。详见[快速上手](START-HERE.txt)。
 
 ## 使用
 

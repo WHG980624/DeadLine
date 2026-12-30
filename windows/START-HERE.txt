@@ -1,4 +1,4 @@
-﻿DeadLine 1.0.1  ·  Windows 11 x64
+﻿DeadLine 1.0.2  ·  Windows 11 x64
 
 开始使用
 1. 完整解压 ZIP，保留所有子文件夹。升级前请先右键点击旧版的托盘图标并选择「退出」。

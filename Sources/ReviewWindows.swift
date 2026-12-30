@@ -139,6 +139,7 @@ private struct ReviewSiteView: View {
         progress = value
         if value == 0 { failed = false; tried = false; connected = false }
       }
+      if (url == nil || url == IEEEPortal.dashboard) && site.resumeIEEEChallenge() { return }
       load()
     }
   }

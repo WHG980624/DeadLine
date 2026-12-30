@@ -76,7 +76,10 @@ enum OpenReviewAPI {
   private(set) var pageError: OpenReviewIssue?
   private(set) var invalidated = false
   var onOriginChange: ((String) -> Void)?
-  var displayingWebsite: Bool { web.window?.isVisible == true }
+  var displayingWebsite: Bool {
+    web.window?.isVisible == true || (platform == .ieee && web.window?.isMiniaturized == true)
+  }
+  private var ieeeChallengeOpen = false
   private var failed = false
   private var signInRequested = false
   var onSignedIn: (() -> Void)?
@@ -126,6 +129,20 @@ enum OpenReviewAPI {
     platform.allowsWebsite(url)
   }
 
+  private var canResumeIEEEChallenge: Bool {
+    platform == .ieee && ieeeChallengeOpen && !invalidated && !failed && pageError == nil
+      && IEEEPortal.allows(web.url) && !IEEEPortal.isDashboard(web.url)
+  }
+
+  // Keep an existing challenge in the same WebView. Starting a new navigation
+  // here could invalidate the code that IEEE just sent to the author.
+  func resumeIEEEChallenge() -> Bool {
+    guard canResumeIEEEChallenge else { return false }
+    signInRequested = true
+    onOriginChange?(web.url?.host ?? "")
+    return true
+  }
+
   func login(verify: Bool = false) {
     failed = false
     signInRequested = true
@@ -134,6 +151,7 @@ enum OpenReviewAPI {
       return
     }
     if platform == .ieee {
+      ieeeChallengeOpen = false
       web.load(URLRequest(url: IEEEPortal.login, timeoutInterval: 90))
       return
     }
@@ -160,6 +178,7 @@ enum OpenReviewAPI {
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    ieeeChallengeOpen = false
     pageError = nil
     failed = false
     onProgress?(0)
@@ -265,36 +284,58 @@ enum OpenReviewAPI {
   private func ieeeSnapshot(now: Date) async throws -> ReviewSnapshot {
     // Do not navigate away from a page the author is reading or signing into.
     if displayingWebsite {
-      guard IEEEPortal.isDashboard(web.url) else {
-        throw web.url?.host == IEEEPortal.dashboard.host && web.url?.path != "/app/login"
-          ? OpenReviewIssue.authorPage : OpenReviewIssue.signIn
-      }
+      guard IEEEPortal.isDashboard(web.url) else { throw OpenReviewIssue.authorPage }
     } else {
+      if canResumeIEEEChallenge { throw OpenReviewIssue.verify }
       failed = false
+      pageError = nil
       signInRequested = false
-      web.load(URLRequest(url: IEEEPortal.dashboard, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 85))
+      guard web.load(URLRequest(url: IEEEPortal.dashboard, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 85)) != nil
+      else { throw OpenReviewIssue.network }
     }
+    return try await readIEEEDashboard(now: now)
+  }
+
+  func readIEEEDashboard(now: Date) async throws -> ReviewSnapshot {
+    let visible = displayingWebsite
     var previous: IEEEPortal.Page?
     var accumulated = [String: IEEEPortal.Card]()
     var readPages = Set<[String]>()
     var incomplete = false
-    var loginChecks = 0
+    var prompt = IEEEPortal.PromptCheck()
+    var lastURL: URL?
     var stable = 0
-    for _ in 0..<160 {
+    for tick in 1...160 {
       try await Task.sleep(nanoseconds: 500_000_000)
       try Task.checkCancellation()
+      guard !invalidated, visible == displayingWebsite else { throw CancellationError() }
+      if let pageError { throw pageError }
       if failed { throw OpenReviewIssue.network }
-      guard !web.isLoading, let url = web.url else { continue }
-      if url.host == "services10.ieee.org" {
-        // A valid SSO session can briefly visit the identity provider.
-        loginChecks += 1
-        if loginChecks >= 8 { throw OpenReviewIssue.signIn }
-        continue
+      if web.isLoading || lastURL != web.url {
+        lastURL = web.url
+        prompt = IEEEPortal.PromptCheck()
+        previous = nil
+        stable = 0
       }
-      loginChecks = 0
+      guard !web.isLoading, let url = web.url, IEEEPortal.allows(url) else { continue }
+      if visible && !IEEEPortal.isDashboard(url) { throw OpenReviewIssue.authorPage }
+      // Allow at least 25 seconds for SSO. An unrecognized page is never
+      // evidence of logout. The foreground website belongs to the author.
+      if !visible, tick >= 50, previous == nil {
+        let signal = try? await web.callAsyncJavaScript(IEEEPortal.visiblePrompt, arguments: [:], in: nil, contentWorld: world)
+        guard !web.isLoading, web.url == url, !displayingWebsite, !invalidated else {
+          prompt = IEEEPortal.PromptCheck()
+          continue
+        }
+        if let issue = prompt.observe((signal as? String).flatMap(IEEEPortal.Prompt.init(rawValue:))) {
+          ieeeChallengeOpen = issue == .verify
+          throw issue
+        }
+      }
       guard IEEEPortal.isDashboard(url) else { continue }
       let value = try? await web.callAsyncJavaScript(IEEEPortal.readPage, arguments: [:], in: nil, contentWorld: world)
-      guard let json = value as? String, json.utf8.count < 4_000_000,
+      guard !invalidated, visible == displayingWebsite else { throw CancellationError() }
+      guard !web.isLoading, web.url == url, let json = value as? String, json.utf8.count < 4_000_000,
             let page = try? JSONDecoder().decode(IEEEPortal.Page.self, from: Data(json.utf8)) else {
         previous = nil; stable = 0; continue
       }
@@ -318,8 +359,8 @@ enum OpenReviewAPI {
       return ReviewSnapshot(profile: "ieee:" + identifier.uuidString, papers: papers,
                             incomplete: incomplete || page.next)
     }
-    if IEEEPortal.isDashboard(web.url) { throw OpenReviewIssue.authorPage }
-    throw failed || web.isLoading ? OpenReviewIssue.network : OpenReviewIssue.signIn
+    if !web.isLoading && IEEEPortal.isDashboard(web.url) { throw OpenReviewIssue.authorPage }
+    throw OpenReviewIssue.network
   }
 
   func clear() async {

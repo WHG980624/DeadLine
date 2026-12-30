@@ -51,6 +51,24 @@ import UserNotifications
               && !IEEEPortal.allows(URL(string:"https://user@publishingportal.ieee.org/app/dashboard"))
               && !IEEEPortal.allows(URL(string:"http://publishingportal.ieee.org/app/dashboard")), "IEEE sign-in and redirect origin policy")
     try check(try await parse(html,at: IEEEPortal.login) == nil, "no extraction on login page")
+    func prompt(_ html: String, at url: URL = IEEEPortal.login) async throws -> String? {
+      _ = try await parse(html, at: url)
+      return try await view.callAsyncJavaScript(IEEEPortal.visiblePrompt, arguments: [:], in: nil,
+                                               contentWorld: .defaultClient) as? String
+    }
+    try check(try await prompt("<input type='password' hidden><span>Redirecting…</span>") == nil,
+              "invisible login fields are not an expired session")
+    try check(try await prompt("<button>Sign in with IEEE</button>") == "signIn",
+              "the standalone portal sign-in action is recognized")
+    try check(try await prompt("<button>Sign in with IEEE</button>", at: IEEEPortal.dashboard) == nil,
+              "a navigation link on the dashboard is not an expired session")
+    try check(try await prompt("<input type='password'>") == "signIn", "detects a visible login form")
+    try check(try await prompt("<input autocomplete='one-time-code'>") == "verify", "verification is distinct from login")
+    var checkPrompt = IEEEPortal.PromptCheck()
+    try check((0..<5).allSatisfy { _ in checkPrompt.observe(.signIn) == nil }, "short-lived login prompt ignored")
+    try check(checkPrompt.observe(nil) == nil && checkPrompt.observe(.signIn) == nil, "redirect clears observations")
+    for _ in 0..<5 { _ = checkPrompt.observe(.verify) }
+    try check(checkPrompt.observe(.verify) == .verify, "only a stable challenge requests verification")
     try check(try await parse("<h2>Review assignments</h2>") == nil, "reviewer dashboard is not an empty author list")
     try check(try await parse("<h1>My Manuscripts</h1><p>Loading…</p>") == nil, "loading page does not erase history")
     let empty = try await parse("<h1>My Manuscripts</h1><p>You have no manuscripts yet.</p>")
@@ -72,8 +90,8 @@ import UserNotifications
               "parses labelled statuses and date-only deadlines, skips drafts, detects more pages")
     let stale = try await view.callAsyncJavaScript(IEEEPortal.readPage,arguments:["advanceFrom":["other"]],in:nil,contentWorld:.defaultClient)
     try check(stale as? Bool == false,"a changed page cannot trigger navigation")
-    let next = try await view.callAsyncJavaScript(IEEEPortal.readPage,arguments:["advanceFrom":["TIP-2026-2046.R1"]],in:nil,contentWorld:.defaultClient)
-    try check(next as? Bool == true,"stable author page can advance to the next manuscript page")
+    let advanced = try await view.callAsyncJavaScript(IEEEPortal.readPage,arguments:["advanceFrom":["TIP-2026-2046.R1"]],in:nil,contentWorld:.defaultClient)
+    try check(advanced as? Bool == true,"stable author page can advance to the next manuscript page")
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("IEEE-test-\(UUID())")
     defer { try? FileManager.default.removeItem(at: root) }
     let time = Date(timeIntervalSince1970: 1_800_000_000)
@@ -173,5 +191,79 @@ import UserNotifications
     let failed = await monitor.refresh(force:true) {throw OpenReviewIssue.signIn}
     try check(!failed && monitor.board.papers == loaded.board.papers && monitor.board.reauthenticate,
               "expired session keeps papers and requests website verification")
+
+    let retryRoot = root.appendingPathComponent("recovery")
+    var client = ReviewMonitor(root: retryRoot, platform: .ieee)
+    let identity = client.board.session
+    let snapshot = ReviewSnapshot(profile: "ieee:" + identity.uuidString, papers: loaded.board.papers)
+    try check(await client.refresh(force: true, now: time) { snapshot }, "seed a connected IEEE profile")
+    var next = time.addingTimeInterval(86400)
+    func fail(_ issue: OpenReviewIssue) async throws {
+      var called = false
+      let success = await client.refresh(now: next) { called = true; throw issue }
+      guard called && !success else { throw AppError.invalid("expected scheduled attempt: \(issue)") }
+    }
+    func restart() { client = ReviewMonitor(root: retryRoot, platform: .ieee) }
+    for delay: TimeInterval in [600, 1800, 7200, 21600, 86400, 86400] {
+      try await fail(.network)
+      restart()
+      next.addTimeInterval(delay)
+      try check(!client.board.dueForCheck(at: next.addingTimeInterval(-1)) && client.board.dueForCheck(at: next)
+                && client.board.session == identity && client.board.papers == snapshot.papers
+                && !client.board.reauthenticate && client.board.pending["login"] == nil,
+                "offline retry \(Int(delay))s survives relaunch without losing the session, papers or deadlines")
+    }
+    try check(await client.refresh(now: next) { snapshot } && client.board.ieeeRecovery == nil &&
+              client.board.lastAutomaticFailure == nil && !client.board.dueForCheck(at: next.addingTimeInterval(86399)),
+              "successful retry restores daily checks")
+    next.addTimeInterval(86400)
+    try await fail(.signIn)
+    restart()
+    try check(!client.board.reauthenticate && client.board.pending["login"] == nil && client.issue != .signIn,
+              "one unattended prompt only schedules a retry")
+    next.addTimeInterval(600)
+    try check(await client.refresh(now: next) { snapshot } && client.board.pending["login"] == nil && client.issue == nil,
+              "SSO recovers silently")
+    next.addTimeInterval(86400)
+    try await fail(.signIn)
+    next.addTimeInterval(600)
+    try await fail(.signIn)
+    restart()
+    let loginID = client.board.pending["login"]?.id
+    try check(client.board.reauthenticate && loginID != nil && client.issue == .signIn,
+              "two separate sign-in prompts request one login")
+    var loginAlerts = 0
+    for _ in 1...2 {
+      try await client.deliver(awake: { true }, lang: .zhHans, zone: Shixu.beijing, now: next) { event in
+        if event.id == "submission." + (loginID ?? "") { loginAlerts += 1 }
+      }
+    }
+    next.addTimeInterval(86400)
+    try await fail(.signIn)
+    try check(loginAlerts == 1 && client.board.pending["login"] == nil, "no duplicate sign-in notification")
+    next.addTimeInterval(86400)
+    try check(await client.refresh(now: next) { snapshot } && !client.board.reauthenticate,
+              "a valid session can recover from a prior prompt on the next daily check")
+    next.addTimeInterval(86400)
+    try await fail(.limited)
+    restart()
+    var retriedEarly = false
+    _ = await client.refresh(force: true, now: next.addingTimeInterval(3599)) { retriedEarly = true; return snapshot }
+    try check(!retriedEarly && !client.board.dueForCheck(at: next.addingTimeInterval(3599)),
+              "rate limit survives restart and manual refresh")
+    next.addTimeInterval(3600)
+    try await fail(.verify)
+    restart()
+    let event = client.board.events(now: next, lang: .zhHans, zone: Shixu.beijing).first
+    try check(client.issue == .verify && event?.body.contains("验证") == true &&
+              !client.board.dueForCheck(at: next.addingTimeInterval(86400 * 3)), "never repeat an MFA challenge")
+    _ = await client.refresh(force: true, now: next) { throw OpenReviewIssue.network }
+    try check(client.issue == .verify && client.board.pending["login"] != nil, "an outage keeps the verification action available")
+    try check(await client.refresh(force: true, now: next) { snapshot } && client.board.pending["login"] == nil,
+              "manual sync after verification clears the pending alert")
+    next.addTimeInterval(86400)
+    try await fail(.differentAccount)
+    try check(client.board.reauthenticate && client.board.ieeeRecovery == nil &&
+              !client.board.dueForCheck(at: next.addingTimeInterval(86400 * 4)), "account mismatch stays blocked")
   }
 }

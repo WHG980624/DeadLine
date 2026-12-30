@@ -1,6 +1,31 @@
 import Foundation
 import Observation
 
+// Persist only the outcome and backoff step. WebKit owns the actual session.
+struct IEEERecovery: Codable {
+  enum Reason: String, Codable { case unavailable, limited, signIn, verify }
+  let reason: Reason
+  let attempts: Int
+  private static let delays: [TimeInterval] = [600, 1800, 7200, 21600, 86400]
+
+  init?(_ error: OpenReviewIssue, previous: Self?) {
+    switch error {
+    case .network, .authorPage, .malformed: reason = .unavailable
+    case .limited: reason = .limited
+    case .signIn: reason = .signIn
+    case .verify: reason = .verify
+    default: return nil
+    }
+    let prior = previous?.reason == reason ? (previous?.attempts ?? 0) : 0
+    attempts = min(max(0, prior), Self.delays.count - 1) + 1
+  }
+
+  var delay: TimeInterval {
+    let step = Self.delays[min(max(attempts, 1), Self.delays.count) - 1]
+    return reason == .limited ? max(step, 3600) : step
+  }
+}
+
 struct ReviewBoard: Codable {
   static let section = 5
   static let interval: TimeInterval = 24 * 60 * 60
@@ -11,11 +36,21 @@ struct ReviewBoard: Codable {
   var lastSync: Date?
   // A failed background check must not turn the 30-second UI timer into a retry loop.
   var lastAutomaticFailure: Date?
+  var ieeeRecovery: IEEERecovery?
   var incomplete: Bool?
 
+  var ieeeRetryAt: Date? {
+    guard let ieeeRecovery, let lastAutomaticFailure, platform == .ieee, !reauthenticate else { return nil }
+    return lastAutomaticFailure.addingTimeInterval(ieeeRecovery.delay)
+  }
+
   func dueForCheck(at now: Date) -> Bool {
-    guard account != nil, !reauthenticate else { return false }
+    guard account != nil else { return false }
+    // A confirmed sign-in page can recover through SSO on a later daily check.
+    // Never retrigger a challenge or retry an account mismatch automatically.
+    if reauthenticate && !(platform == .ieee && ieeeRecovery?.reason == .signIn) { return false }
     guard let last = lastAutomaticFailure ?? lastSync else { return true }
+    if let retry = ieeeRetryAt, now >= last { return now >= retry }
     return !(0..<Self.interval).contains(now.timeIntervalSince(last))
   }
 
@@ -77,6 +112,7 @@ struct ReviewBoard: Codable {
     lastSync = now
     incomplete = !snapshot.tasksVerified || snapshot.incomplete || updated.contains(where: { !$0.current })
     lastAutomaticFailure = nil
+    ieeeRecovery = nil
     papers = updated
     reauthenticate = false
     pending["login"] = nil
@@ -97,8 +133,12 @@ struct ReviewBoard: Codable {
         + " " + (zone.abbreviation(for: due) ?? zone.identifier)
     }
     if let auth = pending["login"] {
+      let verify = platform == .ieee && ieeeRecovery?.reason == .verify
+      let body = verify
+        ? (zh ? "请在 IEEE 官网完成验证，恢复投稿进度同步。" : "Complete verification on IEEE to resume syncing.")
+        : (zh ? "请重新登录，恢复投稿进度同步。" : "Sign in again to resume tracking submissions.")
       result.append(.init(id: "submission." + auth.id, title: platform.rawValue,
-                          body: zh ? "请重新登录，恢复投稿进度同步。" : "Sign in again to resume tracking submissions.",
+                          body: body,
                           deadline: .distantFuture, section: Self.section))
     }
     for paper in papers {
@@ -165,7 +205,8 @@ struct ReviewBoard: Codable {
         guard Set(saved.papers.map(\.id)).count == saved.papers.count,
               let account = saved.account, platform.accepts(account), saved.papers.allSatisfy({ $0.platform == platform }) else { throw OpenReviewIssue.storage }
         board = saved
-        if saved.reauthenticate { issue = .signIn }
+        if saved.reauthenticate { issue = saved.ieeeRecovery?.reason == .verify ? .verify : .signIn }
+        else if saved.ieeeRetryAt != nil { issue = saved.ieeeRecovery?.reason == .limited ? .limited : .network }
         else if saved.incomplete == true || saved.lastAutomaticFailure != nil || saved.papers.contains(where: { !$0.current }) { issue = .partial }
       } catch { blocked = true; issue = .storage }
     }
@@ -203,6 +244,8 @@ struct ReviewBoard: Codable {
       guard board.dueForCheck(at: now), browser?.displayingWebsite != true else { return false }
     }
     let cooldown: TimeInterval = issue == .limited ? 3600 : (force ? 0 : 600)
+    if platform == .ieee, board.ieeeRecovery?.reason == .limited, let last = board.lastAutomaticFailure,
+       (0..<3600).contains(now.timeIntervalSince(last)) { return false }
     if let attempt, (0..<cooldown).contains(now.timeIntervalSince(attempt)) { return false }
     attempt = now
     let epoch = generation
@@ -219,13 +262,44 @@ struct ReviewBoard: Codable {
       guard save(next) else { return false }
       issue = next.incomplete == true ? .partial : nil
       return true
+    } catch is CancellationError where platform == .ieee {
+      return false
     } catch {
       guard epoch == generation else { return false }
       let failure = (error as? OpenReviewIssue) ?? .network
+      if platform == .ieee, board.account != nil,
+         let recovery = IEEERecovery(failure, previous: board.ieeeRecovery) {
+        // A click while the author is still navigating must not change the saved session.
+        if force && failure == .authorPage && browser?.displayingWebsite == true {
+          if !board.reauthenticate { issue = .authorPage }
+          return false
+        }
+        var next = board
+        next.lastAutomaticFailure = now
+        if board.reauthenticate && recovery.reason == .unavailable {
+          // A later network error does not resolve an outstanding request for verification.
+          if issue != .differentAccount { issue = board.ieeeRecovery?.reason == .verify ? .verify : .signIn }
+        } else if board.reauthenticate && failure == .limited {
+          issue = .limited
+        } else {
+          next.ieeeRecovery = recovery
+          // Confirm an unattended sign-in prompt on a second, independent visit.
+          // A real verification challenge should not be sent a second time.
+          if failure == .verify || (failure == .signIn && (force || recovery.attempts >= 2)) {
+            next.needsLogin(now: now)
+            issue = failure
+          } else {
+            issue = failure == .limited ? .limited : .network
+          }
+        }
+        save(next)
+        return false
+      }
       issue = failure
       let needsLogin = [OpenReviewIssue.signIn, .verify, .differentAccount].contains(failure)
       if board.account != nil && (needsLogin || !force) {
         var next = board
+        if platform == .ieee { next.ieeeRecovery = nil }
         if needsLogin { next.needsLogin(now: now) }
         if !force { next.lastAutomaticFailure = now }
         save(next)
